@@ -65,9 +65,10 @@ import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 
 
-const version = "0.8.76"
-const latest = "possible fix for force draw"
+const version = "0.8.77.1"
+const latest = "testing forceLines"
 
+// version 0.8.77.x testing forceLines
 // version 0.8.76   possible fix for force draw
 // version 0.8.75.2 negative DP allowed because why not?
 // version 0.8.74   fix burst evo right margin
@@ -244,6 +245,7 @@ const settingsText = {
   "coloredFrame": "colored border frame",
   "outline": "include border line",
   "skipDraw": "disabling drawing",
+  "forceLines": "manually set line breaks",
   "lineSpacing": "line spacing",
   "baselineOffset": "move effect baseline up by",
   "specialOffset": "move special evos up by",
@@ -1672,6 +1674,7 @@ function CustomCreator() {
       coloredFrame: false,
       outline: true,
       skipDraw: false,
+      forceLines: false,
 
     };
   }, []);
@@ -1887,7 +1890,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
       // shouldn't the default for imageOptions handle the below??
 
       // falses
-      for (let field of ["foregroundOnTop", "effectBox", "skipDraw", "coloredFrame", "goldText"]) {
+      for (let field of ["foregroundOnTop", "effectBox", "skipDraw", "coloredFrame", "goldText", "forceLines"]) {
         if (!(field in json.imageOptions)) {
           console.log("Missing field added 1 " + field);
           json.imageOptions[field] = false;
@@ -3630,7 +3633,8 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
           2455 + 100,
           Number(baseFontSize) + Number(imageOptions.lineSpacing), type.startsWith("OPTION") ? "effect-option" : "effect",
           radius,
-          false
+          false,
+          json.imageOptions
         );
       }
 

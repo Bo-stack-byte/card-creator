@@ -222,7 +222,7 @@ export function writeRuleText(ctx, rule, fontSize, bottom, preview = false) {
   ctx.textAlign = 'right';
   ctx.textBaseline = 'bottom';
   ctx.fillStyle = 'white';
-  ctx.font = `italic ${(fontSize - 10)}px ${font}`; 
+  ctx.font = `italic ${(fontSize - 10)}px ${font}`;
   let text = rule;
   if (text.startsWith("[Rule]")) text = text.substring(6).trim();
   let width = ctx.measureText(text).width;
@@ -232,12 +232,12 @@ export function writeRuleText(ctx, rule, fontSize, bottom, preview = false) {
   let stroke = 'white';
   let gc;
   if (gold_text) {
-    [gc,,] = textColor([], ctx);
+    [gc, ,] = textColor([], ctx);
     text_bg = fill;
     stroke = fill;
     fill = gc;
   }
-  
+
   ctx.lineWidth = 20;
   ctx.strokeStyle = stroke;
   if (width > maxWidth) width = maxWidth;
@@ -259,10 +259,10 @@ export function writeRuleText(ctx, rule, fontSize, bottom, preview = false) {
   let rule_word_width = ctx.measureText(rule_word).width + 20;
   if (preview) return x - width - 10; // return start pos
 
-    ctx.fillRect(x - width - 10, bottom + 10, -rule_word_width, -(Number(fontSize) + 20));
+  ctx.fillRect(x - width - 10, bottom + 10, -rule_word_width, -(Number(fontSize) + 20));
   // x, y, width, height
-//  ctx.moveTo(x-width-10, bottom + 10);
-//  ctx.lineTo
+  //  ctx.moveTo(x-width-10, bottom + 10);
+  //  ctx.lineTo
   ctx.fillRect(x - width - 10, bottom + 10, -rule_word_width, -(Number(fontSize) + 20));
   ctx.lineWidth = 10;
   ctx.strokeRect(x - width - 10, bottom + 10, -rule_word_width, -(Number(fontSize) + 20));
@@ -271,13 +271,13 @@ export function writeRuleText(ctx, rule, fontSize, bottom, preview = false) {
   ctx.lineWidth = 10;
   ctx.strokeRect(x - width - 10, bottom + 10, -rule_word_width, -(Number(fontSize) + 20));
 
-  
+
   console.log(730, x - width - 10, bottom + 10, -rule_word_width, -(fontSize + 20));
   ctx.fillStyle = 'white';
- 
+
   if (gold_text) {
     ctx.fillStyle = 'black';
-  } 
+  }
   ctx.fillText(rule_word, x - width - 20, bottom);
 }
 
@@ -370,15 +370,15 @@ function drawColoredRectangle(ctx, x, y, width, height, color, radius) {
   height = Number(height);
   let color0, color1, color2;
   switch (color) {
-    case 'purple': color0 = '#4F0B46'; color1 = '#8B235C'; 
-    color2 = '#AF4176'; break; 
+    case 'purple': color0 = '#4F0B46'; color1 = '#8B235C';
+      color2 = '#AF4176'; break;
     case 'green': color0 = 'darkgreen'; color1 = 'lightgreen'; break;
-    case 'linkgreen': color0 = '#12533e'; color1 = '#18897E'; color2 ='#2CD372'; break;
+    case 'linkgreen': color0 = '#12533e'; color1 = '#18897E'; color2 = '#2CD372'; break;
 
     case 'doublebubble':
     case 'bubble': color0 = 'black'; color1 = 'black'; break;
     case 'darkblue': //color0 = '#0D0D2B'; color1 = '#2A6BA5'; break;
-    color0 = '#0D0D2B'; color1 = '#19425F'; color2 = '#4F88AE'; break;
+      color0 = '#0D0D2B'; color1 = '#19425F'; color2 = '#4F88AE'; break;
     case 'red': color0 = '#530B07'; color1 = '#A12015'; color2 = '#DB6D52'; break;
     case 'yellow': color0 = 'yellow'; color1 = 'yellow'; break;
 
@@ -388,8 +388,8 @@ function drawColoredRectangle(ctx, x, y, width, height, color, radius) {
   }
   if (gold_text) {
     ctx.fillStyle = gold_gradient;
-  } else { 
-  // Draw the background rectangle with gradient
+  } else {
+    // Draw the background rectangle with gradient
     const gradient = ctx.createLinearGradient(x, y - height, x, y);
     gradient.addColorStop(0, color0);
     gradient.addColorStop(1, color1);
@@ -449,7 +449,7 @@ function _2drawDiamondRectangle(ctx, x, y, width, height, color, strokeColor) {
   // Create the gradient from dark brown to medium brown
   if (gold_text) {
     ctx.fillStyle = gold_gradient;
-  } else { 
+  } else {
     const gradient = ctx.createLinearGradient(0, y, 0, y + height);
 
     gradient.addColorStop(0, color || '#7E3329'); // Dark brown
@@ -572,7 +572,7 @@ export function textLine(ctx, blobs, x, y, limit) {
 
 // 《 》
 //possibly italic text -- sometimes the italic style of the font is different, and this function is porpoerly called slantedText()
-export function italicText(ctx, text, x, y, limit, style="") {
+export function italicText(ctx, text, x, y, limit, style = "") {
   let shift = ctx.measureText("_").width / 2;
   let skew = 0.25; // i might want to make this a *smudge* smaller than 0.25
   ctx.save();
@@ -599,14 +599,14 @@ export function italicStrokeText(ctx, text, x, y, limit) {
 // if "extra" is "bubble" of "doublebubble", put text in black bubble
 // if "extra" is "effect", then put all [bracketed text] at start of line in blue
 // _maxWidth is almost unused :(
-export function drawBracketedText(ctx, fontSize, text, x, y, _maxWidth, lineHeight, extra, radius, preview = false) {
+export function drawBracketedText(ctx, fontSize, text, x, y, _maxWidth, lineHeight, extra, radius, preview = false, imageOptions) {
 
   const block = Array.isArray(text);
   if (block) text = text.join("\n")
   // preprocess
   text = text.replaceAll('((', '⸨').replaceAll('))', '⸩');
   // make inside of (*stufff  f f *) be italic
-    //【abc】  【power】
+  //【abc】  【power】
 
   let stars = text.split("*")
   let outside = false;
@@ -620,7 +620,7 @@ export function drawBracketedText(ctx, fontSize, text, x, y, _maxWidth, lineHeig
       text += star;
     } else {
       // put things not already in a brackey in brackets
-      text += star.split(" ").map(x => starters.indexOf(x[0]) > -1 ? x : "【" + x+ "】").join(" ");
+      text += star.split(" ").map(x => starters.indexOf(x[0]) > -1 ? x : "【" + x + "】").join(" ");
     }
   }
 
@@ -638,15 +638,13 @@ export function drawBracketedText(ctx, fontSize, text, x, y, _maxWidth, lineHeig
   //console.debug(308, "calling with", fontSize, text, y, "XXX", lineHeight);
   lineHeight = Number(lineHeight);
   let yOffset = y;
-  let lines = [];
   text = text.replaceAll(/</ig, "＜").replaceAll(/>/ig, "＞");
-  // console.log(341, text);
-  let right_limit = horizontal_limit;
+  let right_limit = horizontal_limit - 20; // based on BT24-091
   const dna_colors = countColors(text);
   if (extra === "dna") text = colorReplace(text);
   if (extra.includes("bubble")) text = colorReplace(text);
-  console.log("here's the extra text: "+text);
-  const paragraphs = text.split("\n");
+  console.log("here's the extra text: " + text);
+  const chunks = text.split("\n");
 
   // no need for a lot of magic, just make sure each line first in 1.
 
@@ -659,23 +657,24 @@ export function drawBracketedText(ctx, fontSize, text, x, y, _maxWidth, lineHeig
     y -= lineHeight * lines.length * 1.1
     ctx.font = `italic ${fontSize}px Asimov`;
     for (let index in lines) {
-      let line = lines[index];      
+      let line = lines[index];
       let width = wrapAndDrawText(ctx, fontSize, line, x, y + fontSize * .2, "", 99999, 0, 1);
       let ratio = width / (_maxWidth + 100);
       if (ratio < 1) ratio = 1;
       ctx.save();
-      ctx.transform(1/ratio, 0, 0, 1, 0, 0); 
-      wrapAndDrawText(ctx, fontSize, line, x + 100, y + fontSize * .2, "dna", 99999, 0, 0); 
+      ctx.transform(1 / ratio, 0, 0, 1, 0, 0);
+      wrapAndDrawText(ctx, fontSize, line, x + 100, y + fontSize * .2, "dna", 99999, 0, 0);
       ctx.restore();
       y += lineHeight * 0.9;
     }
     return;
   }
 
+
+  // i should strongly consider this whole block in the trash
   if (block) {
-//const lines = text.split("\n");
     let width = 0
-    for (const testLine of paragraphs) {
+    for (const testLine of chunks) {
       const metrics = ctx.measureText(testLine.replaceAll(/[*＜＞【】《》[\]]/ig, ''));
       const testWidth = metrics.width;// * scale;
       console.log(682.2, width, testWidth, "of", maxWidth, testLine);
@@ -684,7 +683,7 @@ export function drawBracketedText(ctx, fontSize, text, x, y, _maxWidth, lineHeig
     let scale = maxWidth / width;
     scale = Math.min(1, scale);
     console.log(682.1, "SCLE IS", scale, maxWidth, width);
-//    scale = 1;
+    let lines = [];
     for (const line of lines) {
       ctx.save();
       ctx.transform(scale, 0, 0, 1, x * (1 - scale), 0);
@@ -692,84 +691,107 @@ export function drawBracketedText(ctx, fontSize, text, x, y, _maxWidth, lineHeig
       yOffset += lineHeight + 2;
       ctx.restore();
     }
-    
 
-//    wrapAndDrawText(ctx, fontSize, text, x, yOffset, extra, right_limit, radius, preview);
+    //    wrapAndDrawText(ctx, fontSize, text, x, yOffset, extra, right_limit, radius, preview);
     return yOffset + lineHeight + 2;
   }
 
-  for (let p = 0; p < paragraphs.length; p++) {
-    let graf = prepareKeywords(paragraphs[p], extra.startsWith("effect"));
-    const words = splitTextIntoParts(graf);
-    let line = '';
-    const italics = (extra === "bubble" || 
-     // extra === "doublebubble" || 
-      extra === "dna") ? "italic" : "100";
+  const new_stuff = imageOptions && imageOptions.forceLines;
+  const line_groups = [chunks];
 
-    let scale = 1.0;
-
-
-    for (let n = 0; n < words.length; n++) {
-      ctx.font = `${italics} ${fontSize}px ${font}`;
-      const testLine = line + words[n];//  + ' ';
-      const metrics = ctx.measureText(testLine.replaceAll(/[*＜＞【】《》[\]]/ig, ''));
-      const testWidth = metrics.width * scale;
-
-      //console.log(`XXX is ${testWidth} bigger than ${maxWidth}, added word ${words[n]} to ${line}`);
-
-      if (testWidth > maxWidth && n > 0) {
-        //      let currentWidth = ctx.measureText(line).width;
-        //console.log(267, "pushing " + Math.round(currentWidth) + " <" + line + ">");
-        //   wrapAndDrawText(ctx, line, x, yOffset, bracketedWords);
-        line = line.trim();
-        lines.push({ ctx, line, x, yOffset });
-
-        line = words[n];//  + ' ';
-        yOffset += lineHeight; // 117.5; //  117.5 for EX2-039 w/90.5 font:for smaller lines lineHeight* 1.3;
+  if (new_stuff) {
+    line_groups.length = 0;
+    for (const str of chunks) {
+      // Check if the string starts with a letter, number, or space
+      // AND make sure there is already a previous array to push into
+      if (/^[a-zA-Z0-9 ]/.test(str) && line_groups.length > 0) {
+        line_groups[line_groups.length - 1].push(str.trim()); // if space, get rid of it
       } else {
-        line = testLine;
+        line_groups.push([str]);
       }
     }
+  }
 
-    line = line.trim();
-    // wrapAndDrawText(ctx, line, x, yOffset, bracketedWords);
-    lines.push({ ctx, line, x, yOffset });
-    yOffset += lineHeight; // use 117.5
+  for (let paragraphs of line_groups) {
+    let lines = [];
+    let scale = 1.0;
+    for (let p = 0; p < paragraphs.length; p++) {
+      let graf = prepareKeywords(paragraphs[p], extra.startsWith("effect"));
+      const words = splitTextIntoParts(graf);
+      let line = '';
+      const italics = (extra === "bubble" ||
+        // extra === "doublebubble" || 
+        extra === "dna") ? "italic" : "100";
 
-    // 2700 should not be hard-coded
-    let max_end;
-    { 
-      const rl = right_limit; // local copy for scoping reasons
-      max_end = Math.max.apply(Math,
-        lines.map(l => wrapAndDrawText(l.ctx, fontSize, l.line, l.x, l.yOffset, extra, rl, radius, true)));
-    }
+      // let scale = 1.0;
+
+
+      for (let n = 0; n < words.length; n++) {
+        ctx.font = `${italics} ${fontSize}px ${font}`;
+        const testLine = line + words[n];//  + ' ';
+        const metrics = ctx.measureText(testLine.replaceAll(/[*＜＞【】《》[\]]/ig, ''));
+        const testWidth = metrics.width * scale;
+
+        //console.log(`XXX is ${testWidth} bigger than ${maxWidth}, added word ${words[n]} to ${line}`);
+
+        if (!new_stuff && testWidth > maxWidth && n > 0) {
+          //      let currentWidth = ctx.measureText(line).width;
+          //console.log(267, "pushing " + Math.round(currentWidth) + " <" + line + ">");
+          //   wrapAndDrawText(ctx, line, x, yOffset, bracketedWords);
+          line = line.trim();
+          lines.push({ ctx, line, x, yOffset });
+
+          line = words[n];//  + ' ';
+          yOffset += lineHeight; // 117.5; //  117.5 for EX2-039 w/90.5 font:for smaller lines lineHeight* 1.3;
+        } else {
+          line = testLine;
+        }
+      }
+
+      line = line.trim();
+      // wrapAndDrawText(ctx, line, x, yOffset, bracketedWords);
+      lines.push({ ctx, line, x, yOffset });
+      yOffset += lineHeight; // use 117.5
+
+      // 2700 should not be hard-coded
+      let max_end;
+      {
+        const rl = right_limit; // local copy for scoping reasons
+        max_end = Math.max.apply(Math,
+          lines.map(l => wrapAndDrawText(l.ctx, fontSize, l.line, l.x, l.yOffset, extra, new_stuff ? rl : 9999999, radius, true)));
+      }
       // wtf did I already write this code once?
 
-    if (max_end > right_limit) {
-      // this will overflow anyway
-      max_end = right_limit;
-    }
-    const pre_width = max_end - x;
-    
-    let h = (yOffset - y);
-    if (extra.includes("bubble")) {
-      right_limit -= 60;
-      if (!preview)
-        drawColoredRectangle(ctx, x - 10, y - fontSize * 1.1 + h, pre_width + fontSize, yOffset - y, extra);
-    }
-    if (extra === "dna") {
-      if (!preview) {
-        drawDnaBox(ctx, x - fontSize * 0.5, y - fontSize * 1.3, pre_width + fontSize, (yOffset - y) * 1.1 + 20, dna_colors);
+      if (max_end > right_limit) {
+        // this will overflow anyway
+        if (new_stuff) scale = right_limit / max_end;
+        max_end = right_limit;
+      }
+      const pre_width = max_end - x;
+
+      let h = (yOffset - y);
+      if (extra.includes("bubble")) {
+        right_limit -= 60;
+        if (!preview)
+          drawColoredRectangle(ctx, x - 10, y - fontSize * 1.1 + h, pre_width + fontSize, yOffset - y, extra);
+      }
+      if (extra === "dna") {
+        if (!preview) {
+          drawDnaBox(ctx, x - fontSize * 0.5, y - fontSize * 1.3, pre_width + fontSize, (yOffset - y) * 1.1 + 20, dna_colors);
+        }
       }
     }
+
+    ctx.save();
+    ctx.transform(scale, 0, 0, 1, x * (1 - scale), 0);
+    for (let line of lines) {
+      wrapAndDrawText(line.ctx, fontSize, line.line, line.x, line.yOffset, extra,
+        new_stuff ? 8000 :
+          right_limit - 0,
+        radius, preview);
+    }
+    ctx.restore();
   }
-
-  //console.log(372, lines);
-  for (let line of lines) {
-    wrapAndDrawText(line.ctx, fontSize, line.line, line.x, line.yOffset, extra, right_limit - 0, radius, preview);
-  }
-
-
 
   return yOffset + lineHeight + 2;
 
@@ -812,9 +834,9 @@ function wrapAndDrawText(ctx, fontSize, text, x, y, style, cardWidth, radius, pr
     if (width > cardWidth) scale = cardWidth / width;
     // compress all text equally, but we should let keywords stay a bit wider if we can    
   }
-   ctx.save();
-//   ctx.scale(scale, 1);
- ctx.transform(scale, 0, 0, 1, lastX * (1 - scale), 0);
+  ctx.save();
+  //   ctx.scale(scale, 1);
+  ctx.transform(scale, 0, 0, 1, lastX * (1 - scale), 0);
 
   let default_color = 'blue'; // default for [brackets]
   if (style === "effect") default_color = 'blue';
@@ -835,7 +857,7 @@ function wrapAndDrawText(ctx, fontSize, text, x, y, style, cardWidth, radius, pr
 
   phrases.forEach((phrase, index) => {
     let cleanPhrase = phrase.replace(/[⟦[\]⟧]/gi, "");
-    console.log("{{{{Clean Phrase}}}} "+cleanPhrase)
+    console.log("{{{{Clean Phrase}}}} " + cleanPhrase)
     if (
       (phrase.startsWith("⟦") && phrase.endsWith("⟧")) ||
       (phrase.startsWith("⸨") && phrase.endsWith("⸩")) ||
@@ -843,7 +865,7 @@ function wrapAndDrawText(ctx, fontSize, text, x, y, style, cardWidth, radius, pr
       (phrase.startsWith("[") && phrase.endsWith("]") && matchMagic(magicWords, cleanPhrase)) ||
       (false && phrase.startsWith("[") && phrase.endsWith("]") && index < 2)// first hrase
     ) {
-        // Calculate the width of the bracketed text
+      // Calculate the width of the bracketed text
       let color = getColor(cleanPhrase, default_color);
       //console.log(292, cleanPhrase);
       if (cleanPhrase.startsWith("(") && cleanPhrase.endsWith(")")) {
@@ -866,8 +888,8 @@ function wrapAndDrawText(ctx, fontSize, text, x, y, style, cardWidth, radius, pr
 
 
       ctx.font = `100 ${(fontSize - 20)}px ${boxfont}`;
-//      ctx.fontStretch = "ultra-condensed";
- //     ctx.fontStretch = "ultra-expanded";
+      //      ctx.fontStretch = "ultra-condensed";
+      //     ctx.fontStretch = "ultra-expanded";
       const phraseWidth = ctx.measureText(cleanPhrase).width;
       let start = lastX; let width = phraseWidth + 50;
       ctx.save();
@@ -876,14 +898,14 @@ function wrapAndDrawText(ctx, fontSize, text, x, y, style, cardWidth, radius, pr
       ratio = 1;
       // clever tricks to squeeze keywords to match sizing
       ctx.transform(ratio, 0, 0, 1, 0, 0);  // 6% for [Hand], 5% for [Counter]
-   
+
       if (!preview) drawColoredRectangle(ctx, start, y + 3, width, fontSize, color, radius);
 
       ctx.fillStyle = gold_text ? 'black' : 'white';
       ctx.textAlign = 'center';
 
       if (gold_text) {
-          //        ctx.fillStyle = gold_gradient;
+        //        ctx.fillStyle = gold_gradient;
       }
       if (!preview) ctx.fillText(cleanPhrase, start + width / 2, y - 10,
         cardWidth - lastX + 500); //  phraseWidth);
@@ -897,7 +919,7 @@ function wrapAndDrawText(ctx, fontSize, text, x, y, style, cardWidth, radius, pr
     } else {
       phrase.split(/(＜.*?＞)/).forEach(word => {
         if (word.includes("＜")) {
-          const cleanWord = word.replace(/[＜＞]/g, '  ').replace(/_/g,' ');
+          const cleanWord = word.replace(/[＜＞]/g, '  ').replace(/_/g, ' ');
           //          ctx.font = `600 ${(fontSize - 5)}px Schibsted Grotesk`;
           //   ctx.font = `bold ${(fontSize - 5)}px Roboto`;
           ctx.font = `100 ${(fontSize - 20)}px ${boxfont}`;
@@ -942,17 +964,16 @@ function wrapAndDrawText(ctx, fontSize, text, x, y, style, cardWidth, radius, pr
             console.log(897, fill, stroke, width);
           }
           let circCol = "";
-          if (word === "🔴"|| word === "🔵"||word === "🟡"||word === "🟢"||word === "🟣"||word === "⚫"||word === "⚪")
-          {
-            if(word === "🔴"){circCol = "red";}
-            if(word === "🔵"){circCol = "#2A93D1";}
-            if(word === "🟡"){circCol = "yellow";}
-            if(word === "🟢"){circCol = "green";}
-            if(word === "🟣"){circCol = "#6655AD";}
-            if(word === "⚫"){circCol = "black";}
-            if(word === "⚪"){circCol = "white";}
+          if (word === "🔴" || word === "🔵" || word === "🟡" || word === "🟢" || word === "🟣" || word === "⚫" || word === "⚪") {
+            if (word === "🔴") { circCol = "red"; }
+            if (word === "🔵") { circCol = "#2A93D1"; }
+            if (word === "🟡") { circCol = "yellow"; }
+            if (word === "🟢") { circCol = "green"; }
+            if (word === "🟣") { circCol = "#6655AD"; }
+            if (word === "⚫") { circCol = "black"; }
+            if (word === "⚪") { circCol = "white"; }
             word = "●";
-            console.log("{{{{{{Matched}}}}}}} circCol = "+circCol)
+            console.log("{{{{{{Matched}}}}}}} circCol = " + circCol)
             stroke = 'white';
             fill = 'black';
           }
@@ -971,31 +992,31 @@ function wrapAndDrawText(ctx, fontSize, text, x, y, style, cardWidth, radius, pr
             ctx.fillStyle = 'red';
             ctx.textAlign = 'left';
             // for testing italics
-            console.log("<<<Word is>>>: "+word)
+            console.log("<<<Word is>>>: " + word)
             ctx.save();
             let yoffs = 0;
-            let xoffs = 0; 
-            if(word === "●"){
-              ctx.font = `100 ${(fontSize+50)}px ${boxfont}`;
+            let xoffs = 0;
+            if (word === "●") {
+              ctx.font = `100 ${(fontSize + 50)}px ${boxfont}`;
               yoffs = 27;
               xoffs = 5;
             };
             if (!preview) {
               if (!skew) {
-                ctx.strokeText(word, lastX+xoffs, y+yoffs); //  cardWidth - lastX);
+                ctx.strokeText(word, lastX + xoffs, y + yoffs); //  cardWidth - lastX);
               } else {
                 italicStrokeText(ctx, word, lastX, y);
               }
             }
 
-       //     ctx.lineWidth = 2; // smaller inside stroke
+            //     ctx.lineWidth = 2; // smaller inside stroke
             ctx.fillStyle = gold_text ? gold_gradient : fill;
-            if(word === "●"){
+            if (word === "●") {
               ctx.fillStyle = circCol;
             };
             if (!preview) {
               if (!skew) {
-                ctx.fillText(word, lastX+xoffs, y+yoffs); //  cardWidth - lastX);
+                ctx.fillText(word, lastX + xoffs, y + yoffs); //  cardWidth - lastX);
                 //              ctx.fillText(cleanWord, lastX - diamondOffset, y - 10, cardWidth - lastX);
               } else {
                 italicText(ctx, word, lastX, y);

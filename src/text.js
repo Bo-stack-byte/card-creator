@@ -662,8 +662,8 @@ export function drawBracketedText(ctx, fontSize, text, x, y, _maxWidth, lineHeig
       let ratio = width / (_maxWidth + 100);
       if (ratio < 1) ratio = 1;
       ctx.save();
-      ctx.transform(1 / ratio, 0, 0, 1, 0, 0);
-      wrapAndDrawText(ctx, fontSize, line, x + 100, y + fontSize * .2, "dna", 99999, 0, 0);
+      ctx.transform(1 / ratio, 0, 0, 1, (x) * (1 - 1/ratio), 0);
+      wrapAndDrawText(ctx, fontSize, line, x , y + fontSize * .2, "dna", 99999, 0, 0);
       ctx.restore();
       y += lineHeight * 0.9;
     }

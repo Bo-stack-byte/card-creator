@@ -65,9 +65,11 @@ import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 
 
-const version = "0.8.77.1"
-const latest = "testing forceLines"
+const version = "0.8.79"
+const latest = "make colored borders load on first try; 2-line burst evo restored, possibly obsolete"
 
+// version 0.8.79   make colored borders load on first try; 2-line burst evo restored, possibly obsolete
+// version 0.8.78.x fix json error when pasting in after using multiple cards; better examples
 // version 0.8.77.x testing forceLines
 // version 0.8.76   possible fix for force draw
 // version 0.8.75.2 negative DP allowed because why not?
@@ -674,7 +676,7 @@ const starter_text_3 = `   {
             "addFoil": 0,
             "goldText": false,
             "aceFrame": true,
-            "coloredFrame": false,
+            "coloredFrame": true,
             "outline": true
     }
     }`;
@@ -688,7 +690,8 @@ const starter_text_3 = `   {
     "dp": "8000",
     "cardLv": "Lv.5",
         "evolveCondition": 
-      [{ "color": "Purple", "cost": "3", "level": "4" } ],
+      [{ "color": "Purple", "cost": "3", "level": "4" },
+       { "color": "All", "cost": "5", "level": "4" }],
     "type": "Shark",
     "effect": "[Counter] Gain 5 memory.",
     "dualEffect": "[Arts Digivolve]",
@@ -842,7 +845,7 @@ const test_case_1 = ` {
     }
 }`;
 
-const test_case_2 = `{
+const test_case_2 = ` {
     "name": {
       "english": "Link Option"
     },
@@ -850,7 +853,7 @@ const test_case_2 = `{
     "cardType": "Option",
     "playCost": "5",
     "attribute": "Unknown",
-    "effect": "[Main] Delete 1 of your opponent's Monsters and 1 of your Monsters.\\n[Security] Link this card to one of your Monsters.",
+    "effect": "This card uses manually set line breaks. Multiple lines are determined belong to the\\nsame effect if the next line starts with an alphanumeric or space. Text is squeezed\\nas necessary to fit. Note this effect has the same squeezed font across all three lines.\\n[Main] This effect also has a squeezed font but it is a smaller \\nfactor than the previous effect since a smaller squeeze is needed.\\n[Security] No squeezing needed here.",
     "securityEffect": "",
     "evolveEffect": "-",
     "digiXros": "-",
@@ -862,33 +865,34 @@ const test_case_2 = `{
     "cardNumber": "CS1-13",
     "linkRequirement": "[Link] Lv.4 Monster: Cost 2",
     "linkDP": "2000",
-    "linkEffect": "[When Linking] Delete this Digimon.",
+    "linkEffect": "[When Linking] Use the \\"manually set line breaks\\" option.",
     "imageOptions": {
       "background_url": "",
-      "foreground_url": "",
+      "foreground_url": 468988,
       "x_pos": 0,
       "y_pos": 0,
-      "x_scale": 95,
-      "y_scale": 95,
+      "x_scale": "100",
+      "y_scale": "100",
       "ess_x_pos": 40,
       "ess_y_pos": 40,
       "ess_x_end": 50,
       "ess_y_end": 50,
-      "fontSize": 90.5,
-      "lineSpacing": 10,
-      "baselineOffset": 0,
+      "fontSize": "102.2",
+      "lineSpacing": "16",
+      "baselineOffset": "48",
       "specialOffset": 0,
-      "bubbleRadius": 0,
+      "bubbleRadius": "14",
       "altFontDelta": 0,
       "foregroundOnTop": false,
       "cardFrame": true,
       "effectBox": false,
-      "addFoil": 0,
+      "addFoil": "1",
       "goldText": false,
       "aceFrame": true,
       "coloredFrame": false,
       "outline": true,
-      "skipDraw": false
+      "skipDraw": false,
+      "forceLines": true
     },
     "dp": "",
     "cardLv": "",
@@ -905,7 +909,7 @@ const test_case_2 = `{
         "level": ""
       }
     ]
-}`
+  }`;
 
 
 const starter_text = starter_text_empty;
@@ -1753,11 +1757,14 @@ function CustomCreator() {
     let json;
     try {
       const jsonArray = JSON.parse(text);
-
       for (let i = canvasRefs.current.length; i < jsonArray.length; i++) {
         canvasRefs.current[i] = null;
       }
       canvasRefs.current.length = jsonArray.length;
+
+      // new JSON blob could be smaller in card count
+      if (cardIndex >= jsonArray.length)  
+        setCardIndex(0);
       json = jsonArray[cardIndex];
       imageOptions = json.imageOptions;
     } catch (e) {
@@ -2598,6 +2605,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
             // 
             const line = lines[colors[i]];
             const colored = (imageOptions.coloredFrame && line) ?
+              await 
               applyGradientToFrame(shellImages[0], line) : shells[i];
             if (!colored.complete || colored.naturalWidth === 0) {
               continue;
@@ -3604,11 +3612,19 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
       }
       if (!empty(burst_evo)) {
         console.log(3592, burst_evo); 
-        const len = 1;// burst_evo.split("\n").length;
-        special_baseline -= delta * 0.7; 
-        const mode = (len > 1) ? "doublebubble" : "bubble";
-        drawBracketedText(ctx, fontSize_n, burst_evo, 270, special_baseline, 5000, Number(fontSize_n) + Number(imageOptions.lineSpacing), mode, radius);
-        special_baseline -= delta * 0.7 * len * len;
+        const len =  burst_evo.split("\n").length;
+        special_baseline -= delta * 0.7;
+        let mode = "bubble";
+        let width = 999999;
+        if (len > 1) {
+          // i hate supporting special cases for 2-line burst evos
+          special_baseline += delta * 1.0;
+          mode = "doublebubble";
+          width = 2500;
+        }
+        drawBracketedText(ctx, fontSize_n, burst_evo, 270, special_baseline, width, Number(fontSize_n) + Number(imageOptions.lineSpacing), mode, radius);
+        special_baseline -= delta * 0.7;
+        if (len > 1) special_baseline -= delta * 2.5;
       }
       if (!empty(spec_evos)) {
         for (const i in spec_evos.reverse()) {

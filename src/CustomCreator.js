@@ -6,7 +6,9 @@ import {
   egg_background, option_background, tamer_background,
   mon_background_nocost, mega_background_nocost, /*egg_background_nocost,*/ option_background_nocost, tamer_background_nocost,
 
-  ace_backgrounds, dual_backgrounds, cantplay,
+  ace_backgrounds,
+  // ace_mega_backgrounds,
+  dual_backgrounds, cantplay,
   outlines,
   outlines_nocost,
   outlines_tamer, outline_option, outlines_egg,
@@ -16,7 +18,8 @@ import {
   ace_logo, ace_box, arts_box, foil, gold, linkdp,
   new_evo_circles, /* new_evo2_circles, */
   new_evo_wedges,
-  bottoms, bottoms_plain, borders, effectboxes,
+//  bottoms,
+   bottoms_plain, borders, effectboxes,
 
   // inherits at bottom:
   bottom_evos, bottom_egg_evos,
@@ -65,9 +68,10 @@ import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 
 
-const version = "0.8.79"
-const latest = "make colored borders load on first try; 2-line burst evo restored, possibly obsolete"
+const version = "0.8.80.6"
+const latest = "internally, use nameboxshell everywhere, and make the namebox on dual cards match the other colors"
 
+// version 0.8.80.x internally, use nameboxshell everywhere, and make the namebox on dual cards match the other colors
 // version 0.8.79   make colored borders load on first try; 2-line burst evo restored, possibly obsolete
 // version 0.8.78.x fix json error when pasting in after using multiple cards; better examples
 // version 0.8.77.x testing forceLines
@@ -1017,30 +1021,203 @@ const drawBorder = (base_ctx, colors) => {
 
 }
 
+
 const cardColor = (wordColor) => {
   wordColor = wordColor.toLowerCase();
-  if (wordColor === 'purple') return '#6053A0';
-  if (wordColor === 'green') return '#459462';  
-  if (wordColor === 'red') return '#D22E37';
-  if (wordColor === 'blue') return '#4B90CC';
-  if (wordColor === 'yellow') return '#F3E150';
-  if (wordColor === 'black') return '#201616';
-  if (wordColor === 'white') return '#ffffff'; // white is white, alright.
+  if (wordColor === 'purple') return '#6352A5';
+  if (wordColor === 'green') return  '#12965D';
+  if (wordColor === 'red') return    '#E4042E';
+  if (wordColor === 'blue') return   '#2A93D1';
+  if (wordColor === 'yellow') return '#F6E01B';
+  if (wordColor === 'black') return  '#221616';
+  if (wordColor === 'white') return  '#ffffff'; // white is white, alright.
   
   return wordColor;
 
 }
 
-// draws the nameBox and maybe decorates it
-const nameBoxShell = (ctx, _y, colors1, colors2) => {
+const entireNameBox = (ctx, _y, colors, json, type) => {
+    const name = json.name.english.split("/")[0];
+    let ace_offset = (type === "ACE") ? -ace_logo.width / 2 : 0;
+    const maxWidth = 1600 + ace_offset * 2;
+
+    const initialFontSize = 200;
+    const namefontSize = fitTextToWidth(ctx, name, maxWidth, initialFontSize, 180);
+    ctx.font = `${namefontSize}px ToppanBunkyExtraBold`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    let [fillColor, edgeColor, stroke] = textColor(colors, ctx);
+    ctx.fillStyle = fillColor;
+
+    ctx.lineWidth = 30; // Border width
+    ctx.strokeStyle = edgeColor;
+    let actualWidth = ctx.measureText(name).width;
+    let scale = (maxWidth) / actualWidth;
+    let endWidth = Math.min(maxWidth, actualWidth);
+    if (scale > 1) scale = 1;
+    // at  a certain point we should do multiple lines
+    ctx.save();
+    ctx.scale(scale, 1);
+
+    /*    let undo_hacks = (has_traits) ? 30 : 0;
+        if (type.startsWith("OPTION") || type === "EGG" || type === "LINK" || type.startsWith("TAMER")) 
+          undo_hacks -= 20;
+*/
+
+      let has_traits = true; // hardcoded incorrectly
+    
+      // NAME BOX
+      drawNameBox(ctx, _y, colors, hasLevel(type), has_traits);
+
+      // NAME IN TEXT (with optional ACE logo)
+      let name_offset = 100;
+      if (stroke) {
+        ctx.lineWidth = 20; // Border width
+        ctx.strokeText(name, (1480 + ace_offset) / scale, _y + name_offset);
+      }
+      ctx.lineWidth = 2; // Border width
+      ctx.fillText(name, (1480 + ace_offset) / scale, _y + name_offset);
+      if (type === "ACE") {
+          let end = endWidth / 2;
+          ctx.drawImage(ace_logo, 1480 + ace_offset + end + 10, _y + name_offset - 95);
+      }
+
+
+      ctx.restore();
+}
+
+const drawLevel = (ctx, type, _level, colors, imageOptions) => {
+        let level = (_level === "-" || _level === undefined) ? "Lv.-" : _level;
+        ctx.save();
+        ctx.fillStyle = whiteColor(colors[0]);
+        let y = 3400;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+
+        y += levelHeight(type);
+        y += 100
+        if (type === "ACE" && imageOptions.aceFrame) y += 40;
+        ctx.font = '900 200px "Big Shoulders Text"'
+        ctx.font = '900 170px "ProhibitionRough", "Big Shoulders Text"'
+        let x = 250;
+
+        level = (level + "    ").substring(0, 4);
+        ctx.font = '170px "ProhibitionRough", "Big Shoulders Text"'
+        ctx.fillText(level[0], x, y - 10);
+        x += ctx.measureText(level[0]).width;
+
+        ctx.font = '900 130px "ProhibitionRough", "Big Shoulders Text"'
+        ctx.fillText(level[1], x, y - 13);
+        x += ctx.measureText(level[1]).width;
+
+        ctx.font = '900 143px "ProhibitionRough", "Big Shoulders Text"'
+        ctx.fillText(level[2], x, y - 18);
+        x += ctx.measureText(level[2]).width + 10;
+
+        ctx.font = '250px "ProhibitionRough", "Big Shoulders Text"'
+        ctx.fillText(level.substring(3), x, y);
+        x += ctx.measureText(level[0]).width;
+        ctx.restore();
+
+}
+
+const drawNameBox = (ctx, _y, colors1, levelbox = true, traitline = true) => {
+  // duped
+  let cornerCut = 50;
+  let x = 167;
+  const width = 2650 // 2625;
+  let height = 310; // more like "depth"
+  const levelWidth = 430;
+
+  // end dupe
+
+  let traitBackground = '#000000';
+  const traitHeight =  cornerCut * 1.5; 
+
+  let i;
+  let y = _y;
+  if (true) for (i = 0; i < colors1.length; i++) {
+    const fillColor1 =  cardColor(colors1[i]);
+    scaleZoneStart(ctx, i, colors1.length);
+    // overall name box
+    ctx.beginPath();
+    ctx.moveTo(x + cornerCut, y);
+    ctx.lineTo(x + width - cornerCut, y);
+    ctx.lineTo(x + width, y + cornerCut);
+    ctx.lineTo(x + width, y + height - cornerCut);
+    ctx.lineTo(x + width - cornerCut, y + height);
+    ctx.lineTo(x + cornerCut, y + height);
+    ctx.lineTo(x, y + height - cornerCut);
+    ctx.lineTo(x, y + cornerCut);
+    ctx.closePath();
+
+    ctx.fillStyle = fillColor1;
+    ctx.shadowColor = fillColor1 + "80";
+    ctx.fill();
+    let data = ctx.getImageData(x + width / 2, y + height/2, 1, 1).data.toString();
+    console.log( 1112.1,  data );
+    scaleZoneEnd(ctx);
+  }
+
+  ctx.save(); // save state to reduce side effects
+  if (colors1[0] === "black")
+    traitBackground = "#ffffff";
+  ctx.fillStyle = traitBackground;
+  ctx.shadowColor = traitBackground + "80"; // 50% transparent
+
+    // black portion, level box, something is wrong here and it draws a little nick
+  if (levelbox) {
+    ctx.beginPath();
+    ctx.moveTo(x + cornerCut / 2,             y + cornerCut / 2);
+    // line along top of "Lv" box
+    ctx.lineTo(x + levelWidth - cornerCut / 2, y + cornerCut / 2);
+    // diagonal:
+    ctx.lineTo(x + levelWidth, y + cornerCut);  
+    ctx.lineTo(x + levelWidth, y + height - cornerCut / 2);
+    ctx.lineTo(x + levelWidth - cornerCut / 2, y + height);
+    // name box by itself is poorly defined
+    // lines here are the same as for the box
+    ctx.lineTo(x + cornerCut, y + height);
+    ctx.lineTo(x, y + height - cornerCut);
+    ctx.lineTo(x, y + cornerCut);
+    ctx.closePath();
+    ctx.fill();
+
+
+  }
+
+    if (traitline) {
+      ctx.beginPath();
+      ctx.moveTo(x,         y + height - traitHeight);
+
+      ctx.lineTo(x + width, y + height - traitHeight);
+
+
+      ctx.lineTo(x + levelWidth, y + height - traitHeight);
+      ctx.lineTo(x + levelWidth,                 y + height - traitHeight);
+      ctx.lineTo(x + width, y + height - traitHeight);
+
+
+      // lines here are the same as for the box
+      ctx.lineTo(x + width, y + height - cornerCut);
+      ctx.lineTo(x + width - cornerCut, y + height);
+      ctx.lineTo(x + cornerCut, y + height);
+      ctx.lineTo(x, y + height - cornerCut);
+      ctx.lineTo(x, y + cornerCut);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+}
+
+// creates all the dual-specific stuff
+const dualNamesBoxes = (ctx, _y, colors1, colors2) => {
         let cornerCut = 50;
         let x = 167;
         const width = 2650 // 2625;
         let height = 310; // more like "depth"
         const levelWidth = 430;
   
-        let traitBackground = '#000000';
-        const traitHeight =  cornerCut * 1.5; 
 
         ctx.strokeStyle = '#FF000080';
         ctx.lineWidth = 10;
@@ -1049,54 +1226,8 @@ const nameBoxShell = (ctx, _y, colors1, colors2) => {
         const dualNameHeight = 172;
 
         let i;
-        let y;
-        for (i = 0; i < colors1.length; i++) {
-          const fillColor1 =  cardColor(colors1[i]); 
-          y = _y;
-          scaleZoneStart(ctx, i, colors1.length);
-          // overall name box
-          ctx.beginPath();
-          ctx.moveTo(x + cornerCut, y);
-          ctx.lineTo(x + width - cornerCut, y);
-          ctx.lineTo(x + width, y + cornerCut);
-          ctx.lineTo(x + width, y + height - cornerCut);
-          ctx.lineTo(x + width - cornerCut, y + height);
-          ctx.lineTo(x + cornerCut, y + height);
-          ctx.lineTo(x, y + height - cornerCut);
-          ctx.lineTo(x, y + cornerCut);
-          ctx.closePath();
-
-          ctx.fillStyle = fillColor1;
-          ctx.shadowColor = fillColor1 + "80"; 
-          ctx.fill();
-    
-          // black portion
-          ctx.beginPath();
-          ctx.moveTo(x + cornerCut / 2,             y + cornerCut / 2);
-          // line along top of "Lv" box
-          ctx.lineTo(x + levelWidth - cornerCut / 2, y + cornerCut / 2);
-          // diagonal:
-          ctx.lineTo(x + levelWidth, y + cornerCut);  
-          ctx.lineTo(x + levelWidth, y + height - traitHeight);
-          ctx.lineTo(x + levelWidth,                 y + height - traitHeight);
-          ctx.lineTo(x + width, y + height - traitHeight);
-
-          // lines here are the same as for the box
-          ctx.lineTo(x + width, y + height - cornerCut);
-          ctx.lineTo(x + width - cornerCut, y + height);
-          ctx.lineTo(x + cornerCut, y + height);
-          ctx.lineTo(x, y + height - cornerCut);
-          ctx.lineTo(x, y + cornerCut);
-          ctx.closePath();
-          if (colors1[0] === "black") 
-            traitBackground = "#ffffff";
-          ctx.fillStyle = traitBackground;
-          ctx.shadowColor = traitBackground + "80"; // 50% transparent
-          ctx.fill();
-        
-          scaleZoneEnd(ctx);
-        }
-        // NAME BOX
+        let y = _y;
+        drawNameBox(ctx, y, colors1);
 
 
         const gap = 37;
@@ -1251,7 +1382,7 @@ const nameBoxShell = (ctx, _y, colors1, colors2) => {
 
 }
 
-// 
+// restrict drawing to just a specific region, either horizontal columns or triangles/trapezdoids for duals
 function scaleZoneStart(ctx, _i, _len, dual_mode = false) {
   let width = 2977;
   let height = 4158 - 17;
@@ -1353,6 +1484,12 @@ function scalePartialImage(ctx, img, _i, _len, scale, start_x, start_y, crop_top
   let top = 0; let bottom = 0;
   if (crop_top > 0) top = crop_top;
   if (crop_top < 0) bottom = crop_top;
+
+  // attempt to short-circuit the below
+  /*  const fullHeight = scale * y_scale;
+  const fullWidth = scale * (img.width / img.height) * x_scale;
+  ctx.drawImage(img, start_x, start_y, fullWidth, fullHeight);*/
+
 
   try {
     ctx.drawImage(img,
@@ -2398,7 +2535,10 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         break;
       case "ACE":
         if (imageOptions.aceFrame) {
-          if (ace_backgrounds[colors[0]]) cardframes = colors.map(c => ace_backgrounds[c] || mon_background);
+         // const has_ace_inherits = true;// !((json.cardLv === "Lv.6" || json.cardLv === "Lv.7") && empty(json.evolveEffect));
+    //      const ace_frames = has_ace_inherits ? ace_backgrounds : ace_mega_backgrounds;
+          let ace_frames = ace_backgrounds;
+          if (ace_backgrounds[colors[0]]) cardframes = colors.map(c => ace_frames[c] || mon_background);
         }
         let match = json.aceEffect && json.aceEffect.match(/Overflow\s*.-(\d+)/i);
         if (match) {
@@ -2792,8 +2932,6 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
       // OTHER MULTICOLOR
       for (let i = 0; i < len; i++) {
         if (modern && type !== "DUAL") {
-          let name_field = bottoms; // i'm so sorry this is named 'bottom'
-          if (type.startsWith("OPTION") || type.startsWith("TAMER")) name_field = bottoms_plain;
           let col = colors[i];
 
 
@@ -2811,7 +2949,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
               let scale = 735;
               let height = 3550;
               if (type === "LINK" || !empty(json.linkDP)) {
-                img = bottoms_plain[col];
+                img = bottoms_plain[col]; // only remaining instance of "bottoms" in code.
                 scale = 305;
                 height = 3210;
                 y_scale = 1.5;
@@ -2838,9 +2976,9 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
                 // tamer inherit has ESS box but raised height
                 height = 3450;
               }
-              if (img)
+              if (img) {
                 scalePartialImage(ctx, img, i, len, scale, 164, height, undefined, y_scale);
-            
+              }
             
               if (!empty(json.linkDP)) {
                 ctx.save();
@@ -2989,16 +3127,14 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
               ctx.fillText(symbol, -300 - link_offset, 40);
 
               ctx.restore();
-
-
-
             }
 
 
-            let start_x = 164;
+            // IS THIS ALL USELESS NOW??
+        //    let start_x = 164;
             // name block
             if (true) {
-              let scale = 364.2;
+          //    let scale = 364.2;
               let y = 3550 - 365;
               if (type === "MEGA" || type === "LINK" || !empty(json.linkDP)) {
                 y += 500;
@@ -3006,22 +3142,19 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
               //  if (type.startsWith("OPTION") || type.startsWith("TAMER")) y += 0; // 40;
               if (type === "ACE" && imageOptions.aceFrame) {
                 y += 30;
-                start_x -= 4
-                scale = 368
+ //               start_x -= 4
+          //      scale = 368
               }
-              let y_scale = 1;
-              let img_name = name_field[col];
-              if (type.startsWith("OPTION") || type.startsWith("TAMER")) scale = 305;
-              if (type === "EGG") {
-                // egg is weirder, needs so much special case 
-                y -= 34;
-                scale = 365;
-                y_scale = 1.03;
-              }
+              
+           //   if (type.startsWith("OPTION") || type.startsWith("TAMER")) scale = 305;
+                  if (type === "EGG") {
+                    // egg is weirder, needs so much special case 
+                    y -= 34;
+        //           scale = 365;
+                    y_scale = 1.03;
+                  }                
 
-              scalePartialImage(ctx, img_name, i, len, scale, start_x, y, 0, y_scale);
-
-
+                  //TODO: get rid of most of the below
               // do the black (white) bar on anything with a trait, or anything with "Lv.*" text
               if (i === len - 1) {
                 let skip = false;
@@ -3040,6 +3173,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
                 if (has_traits) skip = false;
 
                 // do underline for traits, check st19 arisa because Tamers might need it
+                skip = true;
                 if (!skip) {
                   let bar_img = (colors[0] === "black") ? bottom_property_white : bottom_property_black;
 
@@ -3252,7 +3386,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
 
             // DRAW NAME BOX MANUALLY, then write name
       if (type === "DUAL") {
-          nameBoxShell(ctx, 3220 - 282, colors, optionColors);
+          dualNamesBoxes(ctx, 3220 - 282, colors, optionColors);
           // why is this name outside??
           ctx.font = `italic ${130}px ToppanBunkyExtraBold`; // has curved lowercase l
           ctx.textAlign = 'center';
@@ -3432,41 +3566,6 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         ctx.fillText("DP", x + 130, y - 200);
 
       }
-      /////// LEVEL
-      if (hasLevel(type)) {
-        let level = (json.cardLv === "-" || json.cardLv === undefined) ? "Lv.-" : json.cardLv;
-        // roboto preferred
-        //        ctx.font = '900 200px "Roboto"'
-        ctx.fillStyle = whiteColor(colors[0]);
-        let y = 3400;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'bottom';
-
-        y += levelHeight(type);
-        y += 100
-        if (type === "ACE" && imageOptions.aceFrame) y += 40;
-        ctx.font = '900 200px "Big Shoulders Text"'
-        ctx.font = '900 170px "ProhibitionRough", "Big Shoulders Text"'
-        let x = 250;
-
-        level = (level + "    ").substring(0, 4);
-        ctx.font = '170px "ProhibitionRough", "Big Shoulders Text"'
-        ctx.fillText(level[0], x, y - 10);
-        x += ctx.measureText(level[0]).width;
-
-        ctx.font = '900 130px "ProhibitionRough", "Big Shoulders Text"'
-        ctx.fillText(level[1], x, y - 13);
-        x += ctx.measureText(level[1]).width;
-
-        ctx.font = '900 143px "ProhibitionRough", "Big Shoulders Text"'
-        ctx.fillText(level[2], x, y - 18);
-        x += ctx.measureText(level[2]).width + 10;
-
-        ctx.font = '250px "ProhibitionRough", "Big Shoulders Text"'
-        ctx.fillText(level.substring(3), x, y);
-        x += ctx.measureText(level[0]).width;
-
-      }
 
       //// NAME 
       let delta_y = 0;
@@ -3488,48 +3587,16 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
       if (!has_traits) name_delta_y += 30;
       delta_y += name_delta_y;
 
-      // name
-      try {
-        const name = json.name.english.split("/")[0];        
-        let ace_offset = (type === "ACE") ? -ace_logo.width / 2 : 0;
-        const maxWidth = 1600 + ace_offset * 2;
+      if (!empty(json.linkDP) && type !== "LINK") delta_y -= 35;
 
-        const initialFontSize = 200;
-        const namefontSize = fitTextToWidth(ctx, name, maxWidth, initialFontSize, 180);
-        // PF Das Grotesk Pro Bold is the actual font but $$
-        //ctx.font = `bold ${fontSize}px Roboto`; // better looking I
-        //        ctx.font = `700 ${fontSize}px Schibsted Grotesk`; // has curved lowercase l
-        ctx.font = `${namefontSize}px ToppanBunkyExtraBold`; 
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        let [fillColor, edgeColor, stroke] = textColor(colors, ctx);
-        ctx.fillStyle = fillColor;
+      let name_line = 3228;
+      entireNameBox(ctx, name_line + delta_y, colors, json, type);
 
-        ctx.lineWidth = 30; // Border width
-        ctx.strokeStyle = edgeColor;
-        let actualWidth = ctx.measureText(name).width;
-        let scale = (maxWidth) / actualWidth;
-        let endWidth = Math.min(maxWidth, actualWidth);
-        if (scale > 1) scale = 1;
-        // at  a certain point we should do multiple lines
-        ctx.save();
-        ctx.scale(scale, 1);
-        let name_line = 3328
-        if (!empty(json.linkDP) && type !== "LINK") delta_y -= 35;
-        if (stroke) {
-          ctx.lineWidth = 20; // Border width
-          ctx.strokeText(name, (1480 + ace_offset) / scale, name_line + delta_y);
-        }
-        ctx.lineWidth = 2; // Border width
-        ctx.fillText(name, (1480 + ace_offset) / scale, name_line + delta_y);
-        ctx.restore();
+            /////// LEVEL
+      if (hasLevel(type)) {
+        drawLevel(ctx, type, json.cardLv, colors, imageOptions);
+      }
 
-
-        if (type === "ACE") {
-          let end = endWidth / 2;
-          ctx.drawImage(ace_logo, 1480 + ace_offset + end + 10, name_line + delta_y - 95);
-        }
-      } catch { };
 
       // card number
       const id = json.cardNumber;
@@ -4344,8 +4411,8 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
             <button onClick={() => sample(6)}> Sample Link </button><br />
             <button onClick={() => sample(3)}> Sample Option </button><br />
             <button onClick={() => sample(4)}> Sample Tamer </button><br />
-            <button onClick={() => sample(7)}> Sample Dual (testing) </button><br />
-            <button onClick={() => sample(-1)}> All (Experimental) </button><br />
+            <button onClick={() => sample(7)}> Sample Dual </button><br />
+            <button onClick={() => sample(-1)}> Test Suite of 10+ cards </button><br />
             <p />
             <span>For now using these formatting hints while we figure out the best way:</span>
             <p>

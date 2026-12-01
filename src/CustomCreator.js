@@ -69,7 +69,7 @@ import { saveAs } from 'file-saver';
 
 const magic_ace = 230;
 
-const version = "0.8.81"
+const version = "0.8.81.1"
 const latest = "test for inherit-less ACEs, EVERYTHING ELSE IS BROKEN"
 
 // version 0.8.81   test for inherit-less ACEs, EVERYTHING ELSE IS BROKEN
@@ -948,7 +948,7 @@ const drawBorder = (base_ctx, colors, imageOptions) => {
   const cornerCut = 50;
 
   const ace_mode = 2; // expanded ace
-  if (ace_mode == 2) {
+  if (ace_mode === 2) {
       bottom += 170;
       bottom += magic_ace;
       if (imageOptions.aceFrame) bottom += 36;
@@ -2840,7 +2840,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
 
         drawBorder(ctx, colors, imageOptions);
 
-        if (false && frame && imageOptions.outline) {
+        if (3>4 && frame && imageOptions.outline) {
           let l = (type.startsWith("OPTION")) ? 1 : len; // just 1 option "outline"
           let fudge = (type === "OPTION" || !i) ? 0 : 0.04;
           fudge = 0;
@@ -2852,7 +2852,8 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
           offCtx.filter = 'brightness(0)';
      //     scalePartialImage(offCtx, frame, i + (fudge), l, border_scale-100, offset_x+23, offset_y - 1.5+18,
        //     undefined, 1.012, 1.011);
-          offCtx.restore();          
+          offCtx.restore();         
+          console.log(l,fudge); // compiler 
 
 //          scalePartialImage(offCtx2, frame, i + (fudge), l, border_scale, offset_x, offset_y - 1.5,
   //          undefined, 1, 1.00);

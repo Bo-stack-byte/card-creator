@@ -6,6 +6,7 @@
 import mon_background from './frames/background_digimon_evo.png';
 import dual_background from './frames/background_dual.png';
 import mega_background from './frames/background_digimon.png';
+import mega_ace_background from './frames/background_digimon_evo_stretched.png';
 import egg_background from './frames/background_egg.png';
 import option_background from './frames/background_option.png';
 import tamer_background from './frames/background_tamer.png';
@@ -24,6 +25,14 @@ import ace_green from './frames/backgrounds/green-ace.png';
 import ace_black from './frames/backgrounds/black-ace.png';
 import ace_purple from './frames/backgrounds/purple-ace.png';
 import ace_white from './frames/backgrounds/white-ace.png';
+
+import ace_mega_red from './frames/backgrounds/red-ace_stretched.png';
+import ace_mega_blue from './frames/backgrounds/blue-ace_stretched.png';
+import ace_mega_yellow from './frames/backgrounds/yellow-ace_stretched.png';
+import ace_mega_green from './frames/backgrounds/green-ace_stretched.png';
+import ace_mega_black from './frames/backgrounds/black-ace_stretched.png';
+import ace_mega_purple from './frames/backgrounds/purple-ace_stretched.png';
+import ace_mega_white from './frames/backgrounds/white-ace_stretched.png';
 
 
 import dual_red from './frames/backgrounds/red-dual.png';
@@ -348,6 +357,17 @@ export const ace_backgrounds = {
   'white': ace_white
 }
 
+export const ace_mega_backgrounds = {
+  'red': ace_mega_red,
+  'blue': ace_mega_blue,
+  'yellow': ace_mega_yellow,
+  'green': ace_mega_green,
+  'purple': ace_mega_purple,
+  'black': ace_mega_black,
+  'white': ace_mega_white
+}
+
+
 export const redcantplay = new Image(); redcantplay.src = _redcantplay;
 export const bluecantplay = new Image(); bluecantplay.src = _bluecantplay;
 export const yellowcantplay = new Image(); yellowcantplay.src = _yellowcantplay;
@@ -498,8 +518,8 @@ let bottom_property_black = new Image(); bottom_property_black.src = _bottom_pro
 let pen_img = new Image(); pen_img.src = pen;
 
 // these backgrounds are used all the time and should be pre-loaded
-export {
-  mon_background, dual_background, mega_background, 
+export { 
+  mon_background, dual_background, mega_background, mega_ace_background,
   egg_background, option_background, tamer_background, tamer_dp_background,
   mon_background_nocost, mega_background_nocost, egg_background_nocost, option_background_nocost, tamer_background_nocost,
   cost, cost_egg, cost_dual, cost_blank, cost_option, cost_evo, cost_evo_plain,

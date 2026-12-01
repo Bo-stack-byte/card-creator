@@ -2,12 +2,12 @@ import React, { useRef, useState, useCallback, useEffect, useMemo } from 'react'
 import { basics, options, colorReplace } from './images';
 import {
 
-  mon_background, dual_background, mega_background, 
+  mon_background, dual_background, mega_background, mega_ace_background,
   egg_background, option_background, tamer_background,
   mon_background_nocost, mega_background_nocost, /*egg_background_nocost,*/ option_background_nocost, tamer_background_nocost,
 
   ace_backgrounds,
-  // ace_mega_backgrounds,
+  ace_mega_backgrounds,
   dual_backgrounds, cantplay,
   outlines,
   outlines_nocost,
@@ -67,10 +67,12 @@ import pako from 'pako';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 
+const magic_ace = 230;
 
-const version = "0.8.80.6"
-const latest = "internally, use nameboxshell everywhere, and make the namebox on dual cards match the other colors"
+const version = "0.8.81"
+const latest = "test for inherit-less ACEs, EVERYTHING ELSE IS BROKEN"
 
+// version 0.8.81   test for inherit-less ACEs, EVERYTHING ELSE IS BROKEN
 // version 0.8.80.x internally, use nameboxshell everywhere, and make the namebox on dual cards match the other colors
 // version 0.8.79   make colored borders load on first try; 2-line burst evo restored, possibly obsolete
 // version 0.8.78.x fix json error when pasting in after using multiple cards; better examples
@@ -934,16 +936,26 @@ const decodeAndDecompress = (encodedString) => {
 };
 
 
-const drawBorder = (base_ctx, colors) => {
+const drawBorder = (base_ctx, colors, imageOptions) => {
   const left = 180;
   const right = 2800;
   const top = 160;
-  const bottom = 2940;
-  const notch = 50;
-  const dual = true;
+  let bottom = 2940;
+  let notch = 50;
+  const dual = false;
   const notchWidth = dual ? 420  : 270;
   const center = (left + right) / 2;
   const cornerCut = 50;
+
+  const ace_mode = 2; // expanded ace
+  if (ace_mode == 2) {
+      bottom += 170;
+      bottom += magic_ace;
+      if (imageOptions.aceFrame) bottom += 36;
+    //  bottom += 20;
+     // bottom += 10; // when showing ace frame
+      
+  }
 
 //  const evoBubble = false;
   const cost_x = 380;
@@ -968,10 +980,12 @@ const drawBorder = (base_ctx, colors) => {
 
 
     ctx.strokeStyle = fillColor; 
+    // start in lower left
     ctx.moveTo(left, bottom);
     
     ctx.lineTo(left, top + cornerCut);
     ctx.lineTo(left + cornerCut, top);
+
     ctx.lineTo(center - notchWidth, top);
     ctx.lineTo(center - notchWidth + notch, top + notch);
     ctx.lineTo(center + notchWidth - notch, top + notch);
@@ -988,7 +1002,13 @@ const drawBorder = (base_ctx, colors) => {
       
     }
     ctx.lineTo(right, bottom);
-
+    let draw_bottom = true;
+    if (draw_bottom) {
+      // lower right
+      ctx.lineTo(right - cornerCut, bottom + cornerCut);
+      ctx.lineTo(left + cornerCut,  bottom + cornerCut);
+      ctx.closePath(); // automatically go back to start
+    }
     ctx.stroke();
     const p = Math.PI;
 
@@ -1095,6 +1115,8 @@ const drawLevel = (ctx, type, _level, colors, imageOptions) => {
         ctx.textBaseline = 'bottom';
 
         y += levelHeight(type);
+        const ace_inherits = false;
+        if (!ace_inherits) y += magic_ace;
         y += 100
         if (type === "ACE" && imageOptions.aceFrame) y += 40;
         ctx.font = '900 200px "Big Shoulders Text"'
@@ -2535,10 +2557,13 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         break;
       case "ACE":
         if (imageOptions.aceFrame) {
-         // const has_ace_inherits = true;// !((json.cardLv === "Lv.6" || json.cardLv === "Lv.7") && empty(json.evolveEffect));
-    //      const ace_frames = has_ace_inherits ? ace_backgrounds : ace_mega_backgrounds;
-          let ace_frames = ace_backgrounds;
+          const has_ace_inherits = false ;// !((json.cardLv === "Lv.6" || json.cardLv === "Lv.7") && empty(json.evolveEffect));
+          const ace_frames = has_ace_inherits ? ace_backgrounds : ace_mega_backgrounds;
+         // let ace_frames = ace_backgrounds;
           if (ace_backgrounds[colors[0]]) cardframes = colors.map(c => ace_frames[c] || mon_background);
+        } else {
+          let ace_inherits = false;
+          if (!ace_inherits) cardframes = [mega_ace_background];
         }
         let match = json.aceEffect && json.aceEffect.match(/Overflow\s*.-(\d+)/i);
         if (match) {
@@ -2808,11 +2833,14 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
 
 
       // OUTLINE
+      if (imageOptions.outline)
       for (let i = 0; i < len; i++) {
         let col = colors[i];
         let frame = frameImages[i];
 
-        if (frame && imageOptions.outline) {
+        drawBorder(ctx, colors, imageOptions);
+
+        if (false && frame && imageOptions.outline) {
           let l = (type.startsWith("OPTION")) ? 1 : len; // just 1 option "outline"
           let fudge = (type === "OPTION" || !i) ? 0 : 0.04;
           fudge = 0;
@@ -2822,15 +2850,15 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
           offCtx.save()
           offCtx.globalAlpha = 1;
           offCtx.filter = 'brightness(0)';
-          scalePartialImage(offCtx, frame, i + (fudge), l, border_scale-100, offset_x+23, offset_y - 1.5+18,
-            undefined, 1.012, 1.011);
+     //     scalePartialImage(offCtx, frame, i + (fudge), l, border_scale-100, offset_x+23, offset_y - 1.5+18,
+       //     undefined, 1.012, 1.011);
           offCtx.restore();          
 
-          scalePartialImage(offCtx2, frame, i + (fudge), l, border_scale, offset_x, offset_y - 1.5,
-            undefined, 1, 1.00);
+//          scalePartialImage(offCtx2, frame, i + (fudge), l, border_scale, offset_x, offset_y - 1.5,
+  //          undefined, 1, 1.00);
         }
         // DRAW BOTTOM OF BOX?
-        if (imageOptions.outline && (type === "LINK" || type === "MONSTER" || type === "MEGA" || type === "ACE")) {
+        if (false && imageOptions.outline && (type === "LINK" || type === "MONSTER" || type === "MEGA" || type === "ACE")) {
           // bottom of frame
           let border = borders[col];
           if (type === "ACE") bottom_y += 20;
@@ -3004,7 +3032,8 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
             }
 
 
-
+            ctx.save();
+            ctx.translate(0, magic_ace);
             if (type === "ACE") {
               scalePartialImage(ctx, ace_box,
                 0, 1,
@@ -3012,7 +3041,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
                 94, 3525
               );
             }
-
+            ctx.restore();
 
 
             /// DRAW ESS BOX
@@ -3027,6 +3056,8 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
               let size_y = 350;
 
               if (type === "MEGA" || type === "OPTION" || type === "TAMER") ess_pos_y = 0;
+              const ace_inherits = false;
+              if (!ace_inherits) ess_pos_y = -3500;
               if (!empty(json.securityEffect)) ess_pos_y = -3500; // just hiding it
               if (type.endsWith("INHERIT")) ess_pos_y -= 105;
               if (type === "LINK") {
@@ -3497,6 +3528,8 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
 
         let neg_overflow = "-" + overflow;
         let o_x = 1170, o_y = 3645;
+        const ace_inherits = false;
+        if (!ace_inherits) o_y += magic_ace;
         // fake blur 
         ctx.strokeStyle = 'rgba(200, 200, 200, 0.7)';
         ctx.lineWidth = 22;
@@ -3525,10 +3558,12 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         let ace_text = [["("], [line1, "italics"]];
         let ace_text2 = [[line2, "italics"], [")"]]
 
+        ctx.save();
+        ctx.translate(0, magic_ace);
         ctx.fillStyle = 'rgba(255, 254, 254, 1.0)';
         textLine(ctx, ace_text, 1310, 3655, 1400);
         textLine(ctx, ace_text2, 650, 3750, 2120);//, 0.2);
-
+        ctx.restore();
 
         if (false) {
           ctx.strokeStyle = 'rgba(200, 200, 200, 0.5)';
@@ -3588,6 +3623,8 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
       delta_y += name_delta_y;
 
       if (!empty(json.linkDP) && type !== "LINK") delta_y -= 35;
+      const ace_inherit = false;
+      if (!ace_inherit) delta_y += 200;
 
       let name_line = 3228;
       entireNameBox(ctx, name_line + delta_y, colors, json, type);

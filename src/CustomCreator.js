@@ -69,10 +69,10 @@ import { saveAs } from 'file-saver';
 
 const magic_ace = 230;
 
-const version = "0.8.81.1"
+const version = "0.8.81.2"
 const latest = "test for inherit-less ACEs, EVERYTHING ELSE IS BROKEN"
 
-// version 0.8.81   test for inherit-less ACEs, EVERYTHING ELSE IS BROKEN
+// version 0.8.81.x   test for inherit-less ACEs, EVERYTHING ELSE IS BROKEN
 // version 0.8.80.x internally, use nameboxshell everywhere, and make the namebox on dual cards match the other colors
 // version 0.8.79   make colored borders load on first try; 2-line burst evo restored, possibly obsolete
 // version 0.8.78.x fix json error when pasting in after using multiple cards; better examples
@@ -1069,6 +1069,11 @@ const entireNameBox = (ctx, _y, colors, json, type) => {
     let [fillColor, edgeColor, stroke] = textColor(colors, ctx);
     ctx.fillStyle = fillColor;
 
+    let has_traits = true; // hardcoded incorrectly
+    
+      // NAME BOX
+    drawNameBox(ctx, _y, colors, hasLevel(type), has_traits);
+
     ctx.lineWidth = 30; // Border width
     ctx.strokeStyle = edgeColor;
     let actualWidth = ctx.measureText(name).width;
@@ -1084,10 +1089,6 @@ const entireNameBox = (ctx, _y, colors, json, type) => {
           undo_hacks -= 20;
 */
 
-      let has_traits = true; // hardcoded incorrectly
-    
-      // NAME BOX
-      drawNameBox(ctx, _y, colors, hasLevel(type), has_traits);
 
       // NAME IN TEXT (with optional ACE logo)
       let name_offset = 100;
@@ -1097,13 +1098,15 @@ const entireNameBox = (ctx, _y, colors, json, type) => {
       }
       ctx.lineWidth = 2; // Border width
       ctx.fillText(name, (1480 + ace_offset) / scale, _y + name_offset);
+
+      ctx.restore(); // restore before putting in "ace"
+
       if (type === "ACE") {
           let end = endWidth / 2;
           ctx.drawImage(ace_logo, 1480 + ace_offset + end + 10, _y + name_offset - 95);
       }
 
 
-      ctx.restore();
 }
 
 const drawLevel = (ctx, type, _level, colors, imageOptions) => {

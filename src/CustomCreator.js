@@ -69,10 +69,11 @@ import { saveAs } from 'file-saver';
 
 const magic_ace = 230;
 
-const version = "0.8.81.2"
-const latest = "test for inherit-less ACEs, EVERYTHING ELSE IS BROKEN"
+const version = "0.8.82.3"
+const latest = "making other versions work again, but still in flux; shaded borders inside artwork and probably other things currently lost"
 
-// version 0.8.81.x   test for inherit-less ACEs, EVERYTHING ELSE IS BROKEN
+// version 0.8.82.x making other versions work again, but still in flux; shaded borders inside artwork and probably other things currently lost
+// version 0.8.81.x test for inherit-less ACEs, EVERYTHING ELSE IS BROKEN
 // version 0.8.80.x internally, use nameboxshell everywhere, and make the namebox on dual cards match the other colors
 // version 0.8.79   make colored borders load on first try; 2-line burst evo restored, possibly obsolete
 // version 0.8.78.x fix json error when pasting in after using multiple cards; better examples
@@ -935,34 +936,54 @@ const decodeAndDecompress = (encodedString) => {
   }
 };
 
-
-const drawBorder = (base_ctx, colors, imageOptions) => {
+// i am loading more and more options here, that could be read out of the JSON
+const drawBorder = (base_ctx, colors, imageOptions, type, has_ace_inherits, play_cost_circle) => {
   const left = 180;
   const right = 2800;
-  const top = 160;
+  let top = 160;
   let bottom = 2940;
   let notch = 50;
-  const dual = false;
-  const notchWidth = dual ? 420  : 270;
+  const dual = (type === "DUAL");
+  const notchWidth = dual ? 420  : 265;
   const center = (left + right) / 2;
   const cornerCut = 50;
+  let dp = true;
 
-  const ace_mode = 2; // expanded ace
-  if (ace_mode === 2) {
-      bottom += 170;
+//useless
+  switch (type) {
+    case "MONSTER": bottom = 3125; break;
+    case "LINK": bottom = 3125; break;
+    case "OPTION": bottom = 2980; break;
+    case "MEGA": bottom = 3600;  break; // we still have the old line hanging around
+    default:
+  };
+
+  bottom = levelHeight(type) + 3100;
+ switch (type) {
+    case "EGG":     bottom -= 25; dp = false; break;
+    case "DUAL": bottom += 150; break; // look closer at the bottom like on BT27-034
+    case "ACE": 
+    bottom += 25;
+    if (!has_ace_inherits) {
       bottom += magic_ace;
-      if (imageOptions.aceFrame) bottom += 36;
-    //  bottom += 20;
-     // bottom += 10; // when showing ace frame
-      
-  }
+      if (imageOptions.aceFrame) bottom += 36;     
+    }; break;
+   case "MONSTER": bottom += 25; break;
+    case "LINK": bottom = 3120; break; // not even close, although same bottom as MONSTER
+    case "TAMER": case "TAMERINHERIT":
+    case "OPTION": case "OPTIONINHERIT": 
+    bottom -= 125;
+     dp = false; 
+     top -= 10; // why are tamers and options misaligned??
+     break;
+     default:
+ }
 
 //  const evoBubble = false;
   const cost_x = 380;
   const cost_y = 360;
   const cost_radius = 250; // 220 works
 
-  const dp = true;
   const dp_angle = 15 / 28;
   const dp_depth = 240;
   const dp_width = 720;
@@ -1013,26 +1034,27 @@ const drawBorder = (base_ctx, colors, imageOptions) => {
     const p = Math.PI;
 
     ctx.globalCompositeOperation = 'destination-out';
-    ctx.beginPath();
-    ctx.arc(cost_x, cost_y, cost_radius - lineWidth/2 , 0, Math.PI * 2);
-    ctx.fill(); // This "cuts" the line at the circle's border
-    // keep wiping out extra stuff in the upper left
-    ctx.beginPath();
-    // west to north
-    ctx.arc(cost_x, cost_y, cost_radius + lineWidth , p , p * 3/2);
-    ctx.fill(); // This "cuts" the line at the circle's border
-  
 
-    ctx.globalCompositeOperation = 'source-over';
+    if (play_cost_circle) { 
+      ctx.beginPath();
+      ctx.arc(cost_x, cost_y, cost_radius - lineWidth/2 , 0, Math.PI * 2);
+      ctx.fill(); // This "cuts" the line at the circle's border
+      // keep wiping out extra stuff in the upper left
+      ctx.beginPath();
+      // west to north
+      ctx.arc(cost_x, cost_y, cost_radius + lineWidth , p , p * 3/2);
+      ctx.fill(); // This "cuts" the line at the circle's border
 
-   // ctx.strokeStyle = "black";
-    // draw circle
-    ctx.beginPath();
-    ctx.arc(cost_x, cost_y, cost_radius, - p * .29 , p * .79);
-    ctx.stroke(); // This "cuts" the line at the circle's border
+      ctx.globalCompositeOperation = 'source-over';
 
-    ctx.globalCompositeOperation = 'destination-out';
- 
+    // ctx.strokeStyle = "black";
+      // draw circle
+      ctx.beginPath();
+      ctx.arc(cost_x, cost_y, cost_radius, - p * .29 , p * .79);
+      ctx.stroke(); // This "cuts" the line at the circle's border
+
+      ctx.globalCompositeOperation = 'destination-out';
+    } 
     // we could save some compute by only handling the circle on the first color
     scaleZoneStart(base_ctx, i, colors.length);
     base_ctx.drawImage(buffer, 0, 0);
@@ -1056,6 +1078,7 @@ const cardColor = (wordColor) => {
 
 }
 
+// has side-effects, unfortunately. shouldn't.
 const entireNameBox = (ctx, _y, colors, json, type) => {
     const name = json.name.english.split("/")[0];
     let ace_offset = (type === "ACE") ? -ace_logo.width / 2 : 0;
@@ -1069,7 +1092,7 @@ const entireNameBox = (ctx, _y, colors, json, type) => {
     let [fillColor, edgeColor, stroke] = textColor(colors, ctx);
     ctx.fillStyle = fillColor;
 
-    let has_traits = true; // hardcoded incorrectly
+    const has_traits = (!empty(json.form) || !empty(json.attribute) || !empty(json.type));
     
       // NAME BOX
     drawNameBox(ctx, _y, colors, hasLevel(type), has_traits);
@@ -1092,6 +1115,7 @@ const entireNameBox = (ctx, _y, colors, json, type) => {
 
       // NAME IN TEXT (with optional ACE logo)
       let name_offset = 100;
+      if (!has_traits) name_offset += 30;
       if (stroke) {
         ctx.lineWidth = 20; // Border width
         ctx.strokeText(name, (1480 + ace_offset) / scale, _y + name_offset);
@@ -1106,21 +1130,64 @@ const entireNameBox = (ctx, _y, colors, json, type) => {
           ctx.drawImage(ace_logo, 1480 + ace_offset + end + 10, _y + name_offset - 95);
       }
 
+      /////// LEVEL
+      if (hasLevel(type)) {
+       drawLevel(ctx, _y + name_offset, json.cardLv, colors, json.imageOptions);
+      }
+
+      // card number
+      const id = json.cardNumber;
+      ctx.textAlign = 'right';
+      ctx.fillStyle = contrastColor(colors[colors.length - 1]);
+      // maybe this should be bold condensed?
+      ctx.font = `bold 100px ${numberFont}`;
+      // this looks okay on mobile, but not enough weight on desktop
+      ctx.font = `bold 100px 'XXXNeue Helvetica Condensed BQ', ${numberFont}`;
+      // Helvetica seems basically right but needs to be made skinny
+      // ToppanBunkyExtraBold has serifs on 1 now??
+      // myriadprobold wrong on 7 6 1
+      // asimov has wrong 6
+      // ayarkasone has the right 1 but the wrong 5
+      // levetica and arial may be too plain? or not.
+      // not roboto because the 6 needs a hook
+      // fallingsky ihas the wrong 1
+
+      ctx.fillText(id, 2740, _y + name_offset - 30);
+
+      ////// right under card number, put circle and block
+
+      CircleAndBlock(ctx, colors[colors.length - 1], json.rarity, json.block, 2740 - 150, _y + name_offset - 20);
+
+      // traits!
+
+      // traits: form, attribute, type
+      ctx.textAlign = 'right';
+      let form = json.form || '';
+      let attribute = json.attribute || '';
+      let c_type = json.type || '';
+      // todo don't show when all blank
+      let a_traits = [];
+      if (!empty(form)) a_traits.push(`${center(form)}`);
+      if (!empty(attribute)) a_traits.push(`      ${center(attribute)}      `);
+      if (!empty(c_type)) a_traits.push(`  ${c_type}     `);
+      let traits = a_traits.join("|");
+      ctx.fillStyle = whiteColor(colors[0]);
+      ctx.font = `60px Hiragino`;
+      ctx.fillText(traits, 2750, _y + name_offset + 180)// * 0.9);
+
 
 }
 
-const drawLevel = (ctx, type, _level, colors, imageOptions) => {
+const drawLevel = (ctx, y, _level, colors, imageOptions) => {
         let level = (_level === "-" || _level === undefined) ? "Lv.-" : _level;
         ctx.save();
         ctx.fillStyle = whiteColor(colors[0]);
-        let y = 3400;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'bottom';
 
-        y += levelHeight(type);
         const ace_inherits = false;
         if (!ace_inherits) y += magic_ace;
-        y += 100
+        y -= 50;
         if (type === "ACE" && imageOptions.aceFrame) y += 40;
         ctx.font = '900 200px "Big Shoulders Text"'
         ctx.font = '900 170px "ProhibitionRough", "Big Shoulders Text"'
@@ -1185,6 +1252,7 @@ const drawNameBox = (ctx, _y, colors1, levelbox = true, traitline = true) => {
   }
 
   ctx.save(); // save state to reduce side effects
+
   if (colors1[0] === "black")
     traitBackground = "#ffffff";
   ctx.fillStyle = traitBackground;
@@ -2527,6 +2595,8 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
       }
       if (!empty(json.dualEffect)) type = "DUAL";
     }
+    const has_ace_inherits = !((json.cardLv === "Lv.6" || json.cardLv === "Lv.7") && empty(json.evolveEffect));
+
     array = (has_cost || type === "EGG") ? outlines : outlines_nocost;
     const colors = (json && json.color && json.color.toLowerCase().split("/")) || ["red"]; 
     const optionColors = (json && json.optionCardColourRequirement && json.optionCardColourRequirement.toLowerCase().split("/")) || ["black"]; 
@@ -2560,13 +2630,11 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         break;
       case "ACE":
         if (imageOptions.aceFrame) {
-          const has_ace_inherits = false ;// !((json.cardLv === "Lv.6" || json.cardLv === "Lv.7") && empty(json.evolveEffect));
           const ace_frames = has_ace_inherits ? ace_backgrounds : ace_mega_backgrounds;
          // let ace_frames = ace_backgrounds;
           if (ace_backgrounds[colors[0]]) cardframes = colors.map(c => ace_frames[c] || mon_background);
         } else {
-          let ace_inherits = false;
-          if (!ace_inherits) cardframes = [mega_ace_background];
+          if (!has_ace_inherits) cardframes = [mega_ace_background];
         }
         let match = json.aceEffect && json.aceEffect.match(/Overflow\s*.-(\d+)/i);
         if (match) {
@@ -2670,7 +2738,10 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
       if (type === "EGG") bottom -= 640;
       if (type === "DUAL") bottom -= (640 + 142)
       if (type === "MONSTER" || type === "LINK") bottom -= 500;
-      if (type === "ACE") bottom -= 480;
+      if (type === "ACE") {
+         bottom -= 480;
+         if (!has_ace_inherits) bottom += magic_ace; 
+      }
       if (type.startsWith("TAMER") || type.startsWith("OPTION")) bottom -= 640;
 
       if (imageOptions.skipDraw) {
@@ -2785,10 +2856,6 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         }
       }
 
-      if (type === "DUAL") {
-          drawBorder(ctx, colors);
-      }
-
 
       // OUTLINE?
       let border_scale = 3950;
@@ -2841,9 +2908,9 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         let col = colors[i];
         let frame = frameImages[i];
 
-        drawBorder(ctx, colors, imageOptions);
-
-        if (3>4 && frame && imageOptions.outline) {
+        // only draew a border for options; this code is mostly dead but showing the outline is
+        // how we showed the option effect box. 
+        if (type.startsWith("OPTION") && frame && imageOptions.outline) {
           let l = (type.startsWith("OPTION")) ? 1 : len; // just 1 option "outline"
           let fudge = (type === "OPTION" || !i) ? 0 : 0.04;
           fudge = 0;
@@ -2853,14 +2920,15 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
           offCtx.save()
           offCtx.globalAlpha = 1;
           offCtx.filter = 'brightness(0)';
-     //     scalePartialImage(offCtx, frame, i + (fudge), l, border_scale-100, offset_x+23, offset_y - 1.5+18,
-       //     undefined, 1.012, 1.011);
+          scalePartialImage(offCtx, frame, i + (fudge), l, border_scale-100, offset_x+23, offset_y - 1.5+18,
+            undefined, 1.012, 1.011);
           offCtx.restore();         
           console.log(l,fudge); // compiler 
 
-//          scalePartialImage(offCtx2, frame, i + (fudge), l, border_scale, offset_x, offset_y - 1.5,
-  //          undefined, 1, 1.00);
+          scalePartialImage(offCtx2, frame, i + (fudge), l, border_scale, offset_x, offset_y - 1.5,
+            undefined, 1, 1.00);
         }
+
         // DRAW BOTTOM OF BOX?
         if (false && imageOptions.outline && (type === "LINK" || type === "MONSTER" || type === "MEGA" || type === "ACE")) {
           // bottom of frame
@@ -2883,7 +2951,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
       }
 
       
-      if (imageOptions.outline && true) {
+      if (type.startsWith("OPTION") && imageOptions.outline && true) {
         ctx.save()
         ctx.globalAlpha = 0.45;
         ctx.filter = 'blur(15px)';
@@ -2895,6 +2963,8 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         ctx.restore()
       }
       
+      if (!type.startsWith("OPTION"))
+        drawBorder(ctx, colors, imageOptions, type, has_ace_inherits, !empty(json.playCost));
 
 
       // top mon?
@@ -3037,7 +3107,8 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
 
 
             ctx.save();
-            ctx.translate(0, magic_ace);
+            if (!has_ace_inherits)
+              ctx.translate(0, magic_ace);
             if (type === "ACE") {
               scalePartialImage(ctx, ace_box,
                 0, 1,
@@ -3046,7 +3117,6 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
               );
             }
             ctx.restore();
-
 
             /// DRAW ESS BOX
             if (mon_img) {
@@ -3229,6 +3299,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
       // if ruletext is short it could be after the effect text, above digixros (BT18-028, BT19-065)
       // sometimes they have the full digixros effect and the rule above it (BT15-012)
 
+      
       bottom += 800;
       const rule = colorReplace(json.rule, true);
       let xros_text = json.digiXros;
@@ -3532,8 +3603,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
 
         let neg_overflow = "-" + overflow;
         let o_x = 1170, o_y = 3645;
-        const ace_inherits = false;
-        if (!ace_inherits) o_y += magic_ace;
+        if (!has_ace_inherits) o_y += magic_ace;
         // fake blur 
         ctx.strokeStyle = 'rgba(200, 200, 200, 0.7)';
         ctx.lineWidth = 22;
@@ -3563,7 +3633,8 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         let ace_text2 = [[line2, "italics"], [")"]]
 
         ctx.save();
-        ctx.translate(0, magic_ace);
+        if (!has_ace_inherits) 
+          ctx.translate(0, magic_ace);
         ctx.fillStyle = 'rgba(255, 254, 254, 1.0)';
         textLine(ctx, ace_text, 1310, 3655, 1400);
         textLine(ctx, ace_text2, 650, 3750, 2120);//, 0.2);
@@ -3609,6 +3680,8 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
       //// NAME 
       let delta_y = 0;
       let name_delta_y = 0;
+      let name_line =  3220 + levelHeight(type);
+
       switch (type) {
         case "OPTION":
         case "OPTIONINHERIT":
@@ -3618,77 +3691,46 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         case "LINK":
         case "MEGA": name_delta_y = 500; break;
         case "MONSTER": break;
-        case "ACE": if (imageOptions.aceFrame) delta_y = 30; break;
+        case "ACE": 
+          if (imageOptions.aceFrame) delta_y = 30; 
+          if (!has_ace_inherits) delta_y += 200;
+          if (!has_ace_inherits) name_line += magic_ace;  
+          break;
         case "DUAL": name_delta_y = /*(862 - 140) */ 500 - (682) - 100; break;
         default: alert(1);
       }
       if (!empty(json.linkDP)) name_delta_y = 500;
-      if (!has_traits) name_delta_y += 30;
+
+//    if (!has_traits) 
+  //       name_delta_y += 30;
+      delta_y += 30;
+
       delta_y += name_delta_y;
 
       if (!empty(json.linkDP) && type !== "LINK") delta_y -= 35;
-      const ace_inherit = false;
-      if (!ace_inherit) delta_y += 200;
-
-      let name_line = 3228;
-      entireNameBox(ctx, name_line + delta_y, colors, json, type);
-
-            /////// LEVEL
-      if (hasLevel(type)) {
-        drawLevel(ctx, type, json.cardLv, colors, imageOptions);
-      }
 
 
-      // card number
-      const id = json.cardNumber;
-      ctx.textAlign = 'right';
-      ctx.fillStyle = contrastColor(colors[colors.length - 1]);
-      // maybe this should be bold condensed?
-      ctx.font = `bold 100px ${numberFont}`;
-      // this looks okay on mobile, but not enough weight on desktop
-      ctx.font = `bold 100px 'XXXNeue Helvetica Condensed BQ', ${numberFont}`;
-
-
-      // Helvetica seems basically right but needs to be made skinny
-      // ToppanBunkyExtraBold has serifs on 1 now??
-      // myriadprobold wrong on 7 6 1
-      // asimov has wrong 6
-      // ayarkasone has the right 1 but the wrong 5
-      // levetica and arial may be too plain? or not.
-      // not roboto because the 6 needs a hook
-      // fallingsky ihas the wrong 1
-
-      ctx.fillText(id, 2740, 3300 + delta_y);
-
-      ////// right under card number, put circle and block
-
-      CircleAndBlock(ctx, colors[colors.length - 1], json.rarity, json.block, 2740 - 150, 3300 + delta_y);
-
-      // traits: form, attribute, type
-      ctx.textAlign = 'right';
-      let form = json.form || '';
-      let attribute = json.attribute || '';
-      let c_type = json.type || '';
-      // todo don't show when all blank
-      let a_traits = [];
-
-      if (!empty(form)) a_traits.push(`${center(form)}`);
-      if (!empty(attribute)) a_traits.push(`      ${center(attribute)}      `);
-      if (!empty(c_type)) a_traits.push(`  ${c_type}     `);
-      let traits = a_traits.join("|");
-      ctx.fillStyle = whiteColor(colors[0]);
       if (type.startsWith("OPTION") || type.startsWith("TAMER")) {
-          delta_y += 18;
+          name_line -= 125;
       }
-      if (type === "MEGA") {
-        //        delta_y += 50;
+      
+      // link option (or link tamer?)
+      if (type !== "LINK" && !empty(json.linkDP)) {
+        name_line = 3220 + levelHeight("LINK");
       }
-      if (type === "EGG") {
-        delta_y += 10;
+      // DRAW NAME BOX, LV.X TEXT 
+      entireNameBox(ctx, name_line 
+       // + delta_y
+        , colors, json, type);
+
+
+      /////// LEVEL
+      if (hasLevel(type)) {
+    //    drawLevel(ctx, type, json.cardLv, colors, json.imageOptions);
       }
 
-      ctx.font = `60px Hiragino`;
-      ctx.fillText(traits, 2750, 3497 + delta_y)// * 0.9);
+
+
 
       ///// MAIN TEXT 
       let y_line = bottom - 640; // set above for effectbox / rule

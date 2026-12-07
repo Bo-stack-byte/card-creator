@@ -198,7 +198,7 @@ import outline_egg_white_nocost from'./frames/new-egg-white_nocost.png';
 //import outline_nocost_red from './frames/new-nocost-red.png';
 //import outline_nocost_blue from './frames/new-nocost-blue.png';
 //import outline_nocost_yellow from './frames/new-nocost-yellow.png';
-import outline_nocost_green from './frames/outline-nocost-green.png';
+// import outline_nocost_green from './frames/outline-nocost-green.png';
 //import outline_nocost_purple from './frames/new-nocost-purple.png';
 //import outline_nocost_black from './frames/new-nocost-black.png';
 //import outline_nocost_white from './frames/new-nocost-white.png';
@@ -586,7 +586,7 @@ export const DELETE_outlines_nocost = {
   'red': outline_nocost_red,
   'blue': outline_nocost_blue,
   'yellow': outline_nocost_yellow,*/
-  'green': outline_nocost_green,
+ // 'green': outline_nocost_green,
   /*
   'purple': outline_nocost_purple,
   'black': outline_nocost_black,

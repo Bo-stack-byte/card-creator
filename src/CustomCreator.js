@@ -69,10 +69,10 @@ import { saveAs } from 'file-saver';
 
 const magic_ace = 230;
 
-const version = "0.8.82.3"
-const latest = "making other versions work again, but still in flux; shaded borders inside artwork and probably other things currently lost"
+const version = "0.8.82.4"
+const latest = "making other versions work again, but still in flux; shaded borders inside artwork and probably other things currently lost; fix egg + ace bugs"
 
-// version 0.8.82.x making other versions work again, but still in flux; shaded borders inside artwork and probably other things currently lost
+// version 0.8.82.x making other versions work again, but still in flux; shaded borders inside artwork and probably other things currently lost; fix egg + ace bugs
 // version 0.8.81.x test for inherit-less ACEs, EVERYTHING ELSE IS BROKEN
 // version 0.8.80.x internally, use nameboxshell everywhere, and make the namebox on dual cards match the other colors
 // version 0.8.79   make colored borders load on first try; 2-line burst evo restored, possibly obsolete
@@ -2963,9 +2963,10 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         ctx.restore()
       }
       
-      if (!type.startsWith("OPTION"))
-        drawBorder(ctx, colors, imageOptions, type, has_ace_inherits, !empty(json.playCost));
-
+      if (!type.startsWith("OPTION")) {
+        let have_play_cost = !empty(json.playCost) || type === "EGG";
+        drawBorder(ctx, colors, imageOptions, type, has_ace_inherits, have_play_cost);
+      }
 
       // top mon?
       if (imageOptions.foregroundOnTop) drawMon(mon_img, bottom_y + 45);
@@ -3692,9 +3693,9 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         case "MEGA": name_delta_y = 500; break;
         case "MONSTER": break;
         case "ACE": 
-          if (imageOptions.aceFrame) delta_y = 30; 
-          if (!has_ace_inherits) delta_y += 200;
-          if (!has_ace_inherits) name_line += magic_ace;  
+     //     if (imageOptions.aceFrame) delta_y = 30; 
+      //    if (!has_ace_inherits) delta_y += 200;
+            if (!has_ace_inherits) name_line += magic_ace;  
           break;
         case "DUAL": name_delta_y = /*(862 - 140) */ 500 - (682) - 100; break;
         default: alert(1);

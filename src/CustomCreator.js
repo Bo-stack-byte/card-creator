@@ -69,9 +69,10 @@ import { saveAs } from 'file-saver';
 
 const magic_ace = 230;
 
-const version = "0.8.82.4"
-const latest = "making other versions work again, but still in flux; shaded borders inside artwork and probably other things currently lost; fix egg + ace bugs"
+const version = "0.8.83"
+const latest = "shaded borders are back, ESS pics are not; almost back to 0.8.79 functionality"
 
+// version 0.8.83   shaded borders are back, back to 0.8.79 functionality, with many minor visual changes
 // version 0.8.82.x making other versions work again, but still in flux; shaded borders inside artwork and probably other things currently lost; fix egg + ace bugs
 // version 0.8.81.x test for inherit-less ACEs, EVERYTHING ELSE IS BROKEN
 // version 0.8.80.x internally, use nameboxshell everywhere, and make the namebox on dual cards match the other colors
@@ -540,7 +541,7 @@ const starter_text_1b = `  {
     "type": "Sword/Shield",
     "specialEvolve": "-",
     "effect": "\uff1cBlast DNA Digivolve (Colossal Sword + Onyx Shield)\uff1e\\n＜Resurrect＞ ＜Piercing＞ \\n [When Thinking] Delete all of your opponent's Monsters with the biggest level. Then delete all of your opponent's Monsters with the smallest DP.",
-    "evolveEffect": "-",
+    "evolveEffect": "<Resurrect>",
     "dnaEvolve": "[DNA Digivolve] Yellow Lv.6 + Blue Lv.6\u00a0: Cost 0",
     "digiXros": "-",
     "assembly": "-",
@@ -800,7 +801,7 @@ const test_case_1 = ` {
     "color": "Yellow/Red",
     "cardType": "Monster",
     "cardLv": "Lv.4",
-    "dp": "-",
+    "dp": "-2000",
     "evolveCondition": [
       {
         "level": "3",
@@ -824,7 +825,7 @@ const test_case_1 = ` {
       }
     ],
     "burstEvolve": "[Burst Digivolve] [FooBarBazMon]: Cost 0 by returning 1 [Rufus Xavier Sarsaparilla] to hand",    
-    "effect": "<Custom Keyword> (*This reminder text is in italics.*)",
+    "effect": "<Custom Keyword> (*This reminder text is in italics.*)\\nThis mon has no play cost and negative DP because why not.\\nTry 'dash' or 'dual' or 'egg' as the cost.",
     "playCost": "-",
     "form": "In-Training",
     "attribute": "Data",
@@ -1034,7 +1035,6 @@ const drawBorder = (base_ctx, colors, imageOptions, type, has_ace_inherits, play
     const p = Math.PI;
 
     ctx.globalCompositeOperation = 'destination-out';
-
     if (play_cost_circle) { 
       ctx.beginPath();
       ctx.arc(cost_x, cost_y, cost_radius - lineWidth/2 , 0, Math.PI * 2);
@@ -1047,13 +1047,11 @@ const drawBorder = (base_ctx, colors, imageOptions, type, has_ace_inherits, play
 
       ctx.globalCompositeOperation = 'source-over';
 
-    // ctx.strokeStyle = "black";
       // draw circle
       ctx.beginPath();
       ctx.arc(cost_x, cost_y, cost_radius, - p * .29 , p * .79);
       ctx.stroke(); // This "cuts" the line at the circle's border
 
-      ctx.globalCompositeOperation = 'destination-out';
     } 
     // we could save some compute by only handling the circle on the first color
     scaleZoneStart(base_ctx, i, colors.length);
@@ -2952,6 +2950,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
 
       
       if (type.startsWith("OPTION") && imageOptions.outline && true) {
+        // legacy code until i figure out how to replicate the option box
         ctx.save()
         ctx.globalAlpha = 0.45;
         ctx.filter = 'blur(15px)';
@@ -2965,8 +2964,26 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
       
       if (!type.startsWith("OPTION")) {
         let have_play_cost = !empty(json.playCost) || type === "EGG";
+        //shade
+        // draw pure black border off canvas
+        offCtx.save()
+        offCtx.globalAlpha = 1;
+        offCtx.filter = 'brightness(0)';
+        // shrink towards the center
+        const scale = 0.991; const cx = 2977 / 2; const cy = 3158 / 2;
+        offCtx.transform(scale, 0, 0, scale, cx * (1 - scale), cy * (1 - scale));
+          // TODO: cut out the circle, if there is one, to avoid the subtle thing where the shadow leaves the box    
+        drawBorder(offCtx, colors, imageOptions, type, has_ace_inherits, have_play_cost);
+        offCtx.restore();
+        // draw blurred copy of border onto us
+        ctx.save();
+        ctx.globalAlpha = 0.6;
+        ctx.filter = 'blur(14px)';
+        ctx.globalCompositeOperation = "multiply"
+        ctx.drawImage(offsCanvas,5,2)
+        ctx.restore()      
         drawBorder(ctx, colors, imageOptions, type, has_ace_inherits, have_play_cost);
-      }
+    }
 
       // top mon?
       if (imageOptions.foregroundOnTop) drawMon(mon_img, bottom_y + 45);

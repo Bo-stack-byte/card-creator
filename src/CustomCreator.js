@@ -67,12 +67,14 @@ import pako from 'pako';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 
-const magic_ace = 230;
+// offset for inheritless aces
+const magic_ace = 238;
 
-const version = "0.8.83"
-const latest = "shaded borders are back, ESS pics are not; almost back to 0.8.79 functionality"
+const version = "0.8.84"
+const latest = "ESS is back, ACE work both w/ and w/o inherits, fix tamer border glitch"
 
-// version 0.8.83   shaded borders are back, back to 0.8.79 functionality, with many minor visual changes
+// version 0.8.84   ESS is back, ACE work both w/ and w/o inherits, fix tamer border glitch
+// version 0.8.83   shaded borders are back, ESS pics are not; almost back to 0.8.79 functionality
 // version 0.8.82.x making other versions work again, but still in flux; shaded borders inside artwork and probably other things currently lost; fix egg + ace bugs
 // version 0.8.81.x test for inherit-less ACEs, EVERYTHING ELSE IS BROKEN
 // version 0.8.80.x internally, use nameboxshell everywhere, and make the namebox on dual cards match the other colors
@@ -624,7 +626,7 @@ const starter_text_1c = `{
 
 const starter_text_2 = `  {
   "name": {      "english": "Double Bind"    },
-  "color": "Yellow/Green",
+  "color": "Black/Green",
   "cardType": "Option",
   "playCost": "7",
   "attribute": "Rock",
@@ -825,12 +827,8 @@ const test_case_1 = ` {
       }
     ],
     "burstEvolve": "[Burst Digivolve] [FooBarBazMon]: Cost 0 by returning 1 [Rufus Xavier Sarsaparilla] to hand",    
-    "effect": "<Custom Keyword> (*This reminder text is in italics.*)\\nThis mon has no play cost and negative DP because why not.\\nTry 'dash' or 'dual' or 'egg' as the cost.",
+    "effect": "<Custom Keyword> (*This reminder text is in italics.*)\\nThis mon has no play cost and negative DP because why not.\\nTry 'dash' or 'dual' or 'egg' as the cost.\\nThis card has no traits and no border.",
     "playCost": "-",
-    "form": "In-Training",
-    "attribute": "Data",
-    "type": "Sword",
-    "DP": 7000,
     "rarity": "C",
     "block": "03",
     "evolveEffect": "[Twice Per Turn] This text should be white with a black border. The text in the Evo bubble should be solid black.",
@@ -919,12 +917,56 @@ const test_case_2 = ` {
     ]
   }`;
 
+const test_case_3 = `  {
+    "name": {  "english": "Maybe This Name Should Be Two Lines"  },
+    "color": "White",
+    "cardType": "Monster",
+    "playCost": "3",
+    "dp": "0",
+    "evolveCondition": 
+      [{ "color": "White", "cost": "5", "level": "5" },
+       { "color": "Black", "cost": "6", "level": "5" },
+       { "color": "Black", "cost": "7", "level": "5" } ],
+    "cardLv": "Lv.6",
+    "securityEffect": "-",
+    "form": "Unknown",
+    "attribute": "Test",
+    "type": "",
+    "specialEvolve": "-",
+    "effect": "This ACE is level 6 or level 7 with no evolveEffect so it has no inherit region.\\nAlso 0 DP exactly.",
+    "evolveEffect": "",
+    "dnaEvolve": "[DNA Evolve] Red Lv.5 / Blue Lv.5",
+    "digiXros": "-",
+    "assembly": "[Assembly -3] 30 Tamers",
+    "aceEffect": "Overflow \uff1c-5\uff1e (You can customize the Ace overflow and Arts Evolve\\n text if you really want to, say for translating into another language.)",
+    "burstEvolve": "-",
+    "rarity": "P",
+    "block": "99",
+    "rule": "",
+    "cardNumber": "X-302",
+    "imageOptions":{
+      "background_url": "", "foreground_url": "", "x_pos": 0, "y_pos": 0, "x_scale": 95, "y_scale": 95,
+      "ess_x_pos": 40, "ess_y_pos": 40, "ess_x_end": 50, "ess_y_end": 50,
+      "fontSize": 90.5, "lineSpacing": 10, "baselineOffset": 0, "specialOffset": 0, "bubbleRadius": 0, "altFontDelta": 0, 
+            "foregroundOnTop": false,
+            "cardFrame": true,
+            "effectBox": false,
+            "addFoil": 0,
+            "goldText": false,
+            "aceFrame": true,
+            "coloredFrame": false,
+            "outline": true,
+            "skipDraw": false
+
+    }
+  }`;
+
 
 const starter_text = starter_text_empty;
 let all_text = "[" + [starter_text_0, starter_text_1_backup,
   starter_text_1a, starter_text_1b, starter_text_1c,
   starter_text_2, starter_text_3, starter_text_4, 
-  starter_text_tama, test_case_1, test_case_2 ].join(",") + "]";
+  starter_text_tama, test_case_1, test_case_2, test_case_3 ].join(",") + "]";
 
 // deprecated from our old "share" functionality, that put the entire JSON blob into the URL compressed+encoded 
 const decodeAndDecompress = (encodedString) => {
@@ -949,6 +991,8 @@ const drawBorder = (base_ctx, colors, imageOptions, type, has_ace_inherits, play
   const center = (left + right) / 2;
   const cornerCut = 50;
   let dp = true;
+  let circlestart = -0.29; // in PI radians, where to start the play cost circle
+  const circleend =  0.79; // where it ends
 
 //useless
   switch (type) {
@@ -976,6 +1020,7 @@ const drawBorder = (base_ctx, colors, imageOptions, type, has_ace_inherits, play
     bottom -= 125;
      dp = false; 
      top -= 10; // why are tamers and options misaligned??
+     circlestart -= 0.02;
      break;
      default:
  }
@@ -1049,7 +1094,7 @@ const drawBorder = (base_ctx, colors, imageOptions, type, has_ace_inherits, play
 
       // draw circle
       ctx.beginPath();
-      ctx.arc(cost_x, cost_y, cost_radius, - p * .29 , p * .79);
+      ctx.arc(cost_x, cost_y, cost_radius, p * circlestart , p * circleend);
       ctx.stroke(); // This "cuts" the line at the circle's border
 
     } 
@@ -1183,10 +1228,7 @@ const drawLevel = (ctx, y, _level, colors, imageOptions) => {
         ctx.textAlign = 'left';
         ctx.textBaseline = 'bottom';
 
-        const ace_inherits = false;
-        if (!ace_inherits) y += magic_ace;
-        y -= 50;
-        if (type === "ACE" && imageOptions.aceFrame) y += 40;
+        y += 180;
         ctx.font = '900 200px "Big Shoulders Text"'
         ctx.font = '900 170px "ProhibitionRough", "Big Shoulders Text"'
         let x = 250;
@@ -2949,7 +2991,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
       }
 
       
-      if (type.startsWith("OPTION") && imageOptions.outline && true) {
+      if (type.startsWith("OPTION") && imageOptions.outline) {
         // legacy code until i figure out how to replicate the option box
         ctx.save()
         ctx.globalAlpha = 0.45;
@@ -2962,7 +3004,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         ctx.restore()
       }
       
-      if (!type.startsWith("OPTION")) {
+      if (!type.startsWith("OPTION") && imageOptions.outline) {
         let have_play_cost = !empty(json.playCost) || type === "EGG";
         //shade
         // draw pure black border off canvas
@@ -3148,8 +3190,6 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
               let size_y = 350;
 
               if (type === "MEGA" || type === "OPTION" || type === "TAMER") ess_pos_y = 0;
-              const ace_inherits = false;
-              if (!ace_inherits) ess_pos_y = -3500;
               if (!empty(json.securityEffect)) ess_pos_y = -3500; // just hiding it
               if (type.endsWith("INHERIT")) ess_pos_y -= 105;
               if (type === "LINK") {
@@ -3167,6 +3207,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
                 ess_pos_y += 135;
                 ess_pos_x += 30;
                 size_x = size_y = 250;
+                if (!has_ace_inherits) ess_pos_y = 0;
               }
               if (ess_pos_y) {
                 ctx.drawImage(mon_img,
@@ -3199,9 +3240,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
               ctx.textAlign = "center";
               ctx.fillText("LINK", -250, 120);
 
-
               ctx.restore();
-
             }
 
             // DP LINK BOX
@@ -3214,7 +3253,6 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
                 link_offset = 100;
               }
               // if rightmost color is black, invert linkdp
-              // if black, invert
               if (invert) {
                   ctx.filter = 'invert(100%)';
               }
@@ -3225,9 +3263,6 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
               ctx.translate(2680, 3610);
               ctx.rotate(Math.PI / 2);
 
-
-              //              ctx.fillText(json.linkDP, 0, 0);
-              //              writeDP(ctx, json.linkDP, 0, 0, 90); 
               if (invert) { 
                 ctx.fillStyle = "black";
               }
@@ -3731,6 +3766,9 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
       if (type.startsWith("OPTION") || type.startsWith("TAMER")) {
           name_line -= 125;
       }
+      if (type === "ACE") {
+          name_line += 30;
+      }
       
       // link option (or link tamer?)
       if (type !== "LINK" && !empty(json.linkDP)) {
@@ -3740,14 +3778,6 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
       entireNameBox(ctx, name_line 
        // + delta_y
         , colors, json, type);
-
-
-      /////// LEVEL
-      if (hasLevel(type)) {
-    //    drawLevel(ctx, type, json.cardLv, colors, json.imageOptions);
-      }
-
-
 
 
       ///// MAIN TEXT 

@@ -639,9 +639,10 @@ export function drawBracketedText(ctx, fontSize, text, x, y, _maxWidth, lineHeig
   lineHeight = Number(lineHeight);
   let yOffset = y;
   text = text.replaceAll(/</ig, "＜").replaceAll(/>/ig, "＞");
-
-  // making this max_limit - 20 breaks stuff
-  let right_limit = horizontal_limit - 20; // based on BT24-091
+  let right_limit = horizontal_limit - 20;
+  if (extra.includes("link")) {
+    right_limit -= 240;
+  }
   const dna_colors = countColors(text);
   if (extra === "dna") text = colorReplace(text);
   if (extra.includes("bubble")) text = colorReplace(text);

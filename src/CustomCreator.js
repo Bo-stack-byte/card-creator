@@ -70,7 +70,7 @@ import { saveAs } from 'file-saver';
 // offset for inheritless aces
 const magic_ace = 238;
 
-const version = "0.8.85.3"
+const version = "0.8.85.6"
 const latest = "altFontDelta applies to linkeffects, security effects, optioncard effects (but no longer link requirements)"
 
 // version 0.8.85   altFontDelta applies to linkeffects, security effects, optioncard effects (but no longer link requirements)
@@ -3895,12 +3895,12 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         // shrink is not working, we're ignoring max_width
         //let max_width = 2500 - 400 - delta_x * 2 - shrink;
         let [fillColor,  edgeColor, stroke] = textColor(colors, ctx);
-        let style = `custom[${fillColor},${edgeColor},${stroke}]`;
+        let style = `custom[${fillColor},${edgeColor},${stroke}] link`;
         // if shrunked font, move it up
         delta_y += (altFontSize) / 2 - 60; 
         drawBracketedText(ctx, altFontSize, effect,
           700 - 30 + delta_x * 2, 3740 + delta_y * 2 + 150 + 60,
-          2400, Number(altFontSize) + Number(imageOptions.lineSpacing), "effect " + style, radius,
+          2200, Number(altFontSize) + Number(imageOptions.lineSpacing), "effect " + style, radius,
           false, json.imageOptions);
       } else {
         let sec_effect = (evo_effect && evo_effect !== "-") ? evo_effect : json.securityEffect;
@@ -3927,12 +3927,10 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         const relevantColors = (type.startsWith("DUAL")) ? optionColors : colors;
         let [fillColor, edgeColor, stroke] = textColor(relevantColors);
         style = `custom[${fillColor},${edgeColor},${stroke}]`;
-        
         delta_y += (altFontSize) / 2 - 50; 
-
         drawBracketedText(ctx, baseFontSize, sec_effect,
           700 + delta_x * 2, 3740 + delta_y * 2,
-          max_width, 
+          2100, // used to be "2500" or "max_width"
           Number(baseFontSize) + Number(imageOptions.lineSpacing),
            style, radius);
         const dualEffect = json.dualEffect;

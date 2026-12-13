@@ -639,6 +639,8 @@ export function drawBracketedText(ctx, fontSize, text, x, y, _maxWidth, lineHeig
   lineHeight = Number(lineHeight);
   let yOffset = y;
   text = text.replaceAll(/</ig, "＜").replaceAll(/>/ig, "＞");
+
+  // making this max_limit - 20 breaks stuff
   let right_limit = horizontal_limit - 20; // based on BT24-091
   const dna_colors = countColors(text);
   if (extra === "dna") text = colorReplace(text);
@@ -686,6 +688,7 @@ export function drawBracketedText(ctx, fontSize, text, x, y, _maxWidth, lineHeig
     let lines = [];
     for (const line of lines) {
       ctx.save();
+      // only for two-line link requirement
       ctx.transform(scale, 0, 0, 1, x * (1 - scale), 0);
       wrapAndDrawText(ctx, fontSize, line, x, yOffset, extra, 8000, radius, preview);
       yOffset += lineHeight + 2;

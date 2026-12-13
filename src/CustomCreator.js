@@ -70,9 +70,10 @@ import { saveAs } from 'file-saver';
 // offset for inheritless aces
 const magic_ace = 238;
 
-const version = "0.8.84"
-const latest = "ESS is back, ACE work both w/ and w/o inherits, fix tamer border glitch"
+const version = "0.8.85.3"
+const latest = "altFontDelta applies to linkeffects, security effects, optioncard effects (but no longer link requirements)"
 
+// version 0.8.85   altFontDelta applies to linkeffects, security effects, optioncard effects (but no longer link requirements)
 // version 0.8.84   ESS is back, ACE work both w/ and w/o inherits, fix tamer border glitch
 // version 0.8.83   shaded borders are back, ESS pics are not; almost back to 0.8.79 functionality
 // version 0.8.82.x making other versions work again, but still in flux; shaded borders inside artwork and probably other things currently lost; fix egg + ace bugs
@@ -845,7 +846,7 @@ const test_case_1 = ` {
             "goldText": false,
             "aceFrame": true,
             "coloredFrame": false,
-            "outline": true,
+            "outline": false,
             "skipDraw": false
 
     }
@@ -3844,7 +3845,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         y_line = drawBracketedText(ctx, baseFontSize, effect,
           //wrapText(ctx, effect, // + effect, 
           250, y_line,
-          2455 + 100,
+          2455+100,  // something didn't grow wide enough
           Number(baseFontSize) + Number(imageOptions.lineSpacing), type.startsWith("OPTION") ? "effect-option" : "effect",
           radius,
           false,
@@ -3873,8 +3874,8 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
           // if "short" requirement, place it all on one line more centered
           const short = req.length < 80;
           if (short) {
-            drawBracketedText(ctx, altFontSize - (short ? 0 : 20), req, 250, 3740 + delta_y * 2 + (short ? 15 : -20),
-              2180, Number(altFontSize) + Number(imageOptions.lineSpacing-15), "link", radius);
+            drawBracketedText(ctx, baseFontSize - (short ? 0 : 20), req, 250, 3740 + delta_y * 2 + (short ? 15 : -20),
+              2180, Number(baseFontSize) + Number(imageOptions.lineSpacing-15), "link", radius);
           } else {
             const middle = Math.floor(req.length / 2);
             const prevSpace = req.lastIndexOf(' ', middle);
@@ -3883,8 +3884,8 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
             const firstHalf = req.slice(0, splitIndex).trim();
             const secondHalf = req.slice(splitIndex + 1).trim();
             console.log(678.8, "widths are " + firstHalf.length + " and " + secondHalf.length);
-            drawBracketedText(ctx, altFontSize, [firstHalf,secondHalf], 250, 3740 + delta_y * 2 - 20,
-              2780, Number(altFontSize) + Number(imageOptions.lineSpacing-15), "link", radius);
+            drawBracketedText(ctx, baseFontSize, [firstHalf,secondHalf], 250, 3740 + delta_y * 2 - 20,
+              2780, Number(baseFontSize) + Number(imageOptions.lineSpacing-15), "link", radius);
            // drawBracketedText(ctx, altFontSize, secondHalf, 250, 3740 + delta_y * 2 + 60,
             //  2180, Number(altFontSize) + Number(imageOptions.lineSpacing-15), "link", radius);
 
@@ -3895,10 +3896,12 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         //let max_width = 2500 - 400 - delta_x * 2 - shrink;
         let [fillColor,  edgeColor, stroke] = textColor(colors, ctx);
         let style = `custom[${fillColor},${edgeColor},${stroke}]`;
-
-        drawBracketedText(ctx, baseFontSize, effect,
+        // if shrunked font, move it up
+        delta_y += (altFontSize) / 2 - 60; 
+        drawBracketedText(ctx, altFontSize, effect,
           700 - 30 + delta_x * 2, 3740 + delta_y * 2 + 150 + 60,
-          2200, Number(baseFontSize) + Number(imageOptions.lineSpacing), "effect " + style, radius);
+          2400, Number(altFontSize) + Number(imageOptions.lineSpacing), "effect " + style, radius,
+          false, json.imageOptions);
       } else {
         let sec_effect = (evo_effect && evo_effect !== "-") ? evo_effect : json.securityEffect;
         if (empty(sec_effect)) sec_effect = json.optionCardEffect;
@@ -3924,9 +3927,14 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         const relevantColors = (type.startsWith("DUAL")) ? optionColors : colors;
         let [fillColor, edgeColor, stroke] = textColor(relevantColors);
         style = `custom[${fillColor},${edgeColor},${stroke}]`;
+        
+        delta_y += (altFontSize) / 2 - 50; 
+
         drawBracketedText(ctx, baseFontSize, sec_effect,
           700 + delta_x * 2, 3740 + delta_y * 2,
-          max_width, Number(baseFontSize) + Number(imageOptions.lineSpacing), style, radius);
+          max_width, 
+          Number(baseFontSize) + Number(imageOptions.lineSpacing),
+           style, radius);
         const dualEffect = json.dualEffect;
         if (!empty(dualEffect)) {
           let fontSize = 80;

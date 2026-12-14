@@ -70,8 +70,8 @@ import { saveAs } from 'file-saver';
 // offset for inheritless aces
 const magic_ace = 238;
 
-const version = "0.8.86"
-const latest = "major speedup"
+const version = "0.8.87.1"
+const latest = "fix DUAL card alt sizing"
 
 // version 0.8.86   major speedup
 // version 0.8.85   altFontDelta applies to linkeffects, security effects, optioncard effects (but no longer link requirements)
@@ -2526,12 +2526,14 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
       setupRoundedCorners(ctx, canvas.width, canvas.height, 15);
     }
     let json;
+    let json_length;
     try {
       let jsontext = jsonText[currentIndex];
       json = JSON.parse(jsontext);
       if (Array.isArray(json)) {
         let arrayIndex = Number(cardIndex);
-        if (arrayIndex >= json.length) arrayIndex = json.length - 1;
+        json_length = json.length;
+        if (arrayIndex >= json_length) arrayIndex = json.length - 1;
         json = json[arrayIndex];
       }
     } catch (e) {
@@ -2564,9 +2566,10 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
 
 
     let imageOptions = "";
+    let json_portfolio;
     try {
-      let json = JSON.parse(jsonText[currentIndex]);
-      json = json[cardIndex];
+      json_portfolio = JSON.parse(jsonText[currentIndex]);
+      json = json_portfolio[cardIndex];
       imageOptions = json.imageOptions;
     } catch { }
     imageOptions = initObject(imageOptions, initImageOptions);
@@ -2702,12 +2705,17 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
     const wedgeImages = [];
     const _evos = json.evolveCondition || json.digivolveCondition;
 
+    // whichever little canvas we use, copy its content to the big canvas
+    // this is wasteful when we only have 1
+
     const updateBigCanvas = () => {
+   //   alert(json_length);
       const source = canvasRefs.current[cardIndex];
       const target = miniTracker.current;
       if (!source || !target) return;
       const ctx1 = target.getContext('2d');
-      ctx1.clearRect(0, 0, target.width, target.height);
+      // we draw the what where?
+      ctx1.globalCompositeOperation = 'copy';
       ctx1.drawImage(source, 0, 0, target.width, target.height);
     }
 
@@ -3931,10 +3939,11 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         let [fillColor, edgeColor, stroke] = textColor(relevantColors);
         style = `custom[${fillColor},${edgeColor},${stroke}]`;
         delta_y += (altFontSize) / 2 - 50; 
-        drawBracketedText(ctx, baseFontSize, sec_effect,
+        const width = type.startsWith("DUAL") ? 2700 : 2100;
+        drawBracketedText(ctx, altFontSize, sec_effect,
           700 + delta_x * 2, 3740 + delta_y * 2,
-          2100, // used to be "2500" or "max_width"
-          Number(baseFontSize) + Number(imageOptions.lineSpacing),
+          width, // used to be "2500" or "max_width"
+          Number(altFontSize) + Number(imageOptions.lineSpacing),
            style, radius);
         const dualEffect = json.dualEffect;
         if (!empty(dualEffect)) {
@@ -3955,7 +3964,8 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
           drawBracketedText(ctx, fontSize, keyword,
             x, y,
             max_width,
-            Number(baseFontSize) + Number(imageOptions.lineSpacing),
+            // should never have let this be tunable; one line arts digivolve is enough
+            Number(fontSize) + 15 + Number(imageOptions.lineSpacing),
              "effect", radius);
 
           let text = [["("], [artsText, "italics"], [")"] ];

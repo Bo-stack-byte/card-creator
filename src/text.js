@@ -427,6 +427,7 @@ export function drawDiamondRectangle(ctx, x, y, width, height, color, strokeColo
     _2drawDiamondRectangle(ctx, x, y, width, height, color, strokeColor)
 }
 
+// test alternate method
 function _1drawDiamondRectangle(ctx, x, y, width, height) {
   x = Number(x) - 20;
   height = Number(height) + 10;
@@ -929,12 +930,14 @@ function wrapAndDrawText(ctx, fontSize, text, x, y, style, cardWidth, radius, pr
           ctx.font = `100 ${(fontSize - 20)}px ${boxfont}`;
 
           const wordWidth = ctx.measureText(cleanWord).width;
+          console.log(933.3, "wiodth of (" + cleanWord + ") is " + wordWidth);
           //console.log(314, wordWidth, cardWidth, lastX, cleanWord);
           let h = Number(fontSize);
           let width = wordWidth;
           if (width > cardWidth - lastX) { // too big, limit width
             width = cardWidth - lastX;
           }
+          
           if (!preview) drawDiamondRectangle(ctx, lastX, y - 8, width + 10, h);
           //    ctx.scale(scale, 1);
           ctx.fillStyle = gold_text ? 'black' : 'white'; // white on colored background

@@ -70,9 +70,10 @@ import { saveAs } from 'file-saver';
 // offset for inheritless aces
 const magic_ace = 238;
 
-const version = "0.8.85.6"
-const latest = "altFontDelta applies to linkeffects, security effects, optioncard effects (but no longer link requirements)"
+const version = "0.8.86"
+const latest = "major speedup"
 
+// version 0.8.86   major speedup
 // version 0.8.85   altFontDelta applies to linkeffects, security effects, optioncard effects (but no longer link requirements)
 // version 0.8.84   ESS is back, ACE work both w/ and w/o inherits, fix tamer border glitch
 // version 0.8.83   shaded borders are back, ESS pics are not; almost back to 0.8.79 functionality
@@ -1287,8 +1288,9 @@ const drawNameBox = (ctx, _y, colors1, levelbox = true, traitline = true) => {
     ctx.fillStyle = fillColor1;
     ctx.shadowColor = fillColor1 + "80";
     ctx.fill();
-    let data = ctx.getImageData(x + width / 2, y + height/2, 1, 1).data.toString();
-    console.log( 1112.1,  data );
+// this was causing a noticeable slowdown
+//    let data = ctx.getImageData(x + width / 2, y + height/2, 1, 1).data.toString();
+//    console.log( 1112.1,  data );
     scaleZoneEnd(ctx);
   }
 
@@ -1954,12 +1956,13 @@ function CustomCreator() {
     };
   }, []);
 
-  let imageOptions = "";
-  try {
+  let imageOptions;
+  // this was not only causing a slowdown but apparently never did anything at all
+/*  try {
     let json = JSON.parse(jsonText);
     imageOptions = json.imageOptions;
-  } catch { }
-  imageOptions = initObject(imageOptions, initImageOptions);
+  } catch { ) */
+  //imageOptions = initObject(imageOptions, initImageOptions);
 
 
   const handleOptionChange = (event) => {

@@ -70,9 +70,10 @@ import { saveAs } from 'file-saver';
 // offset for inheritless aces
 const magic_ace = 238;
 
-const version = "0.8.87.2"
-const latest = "fix DUAL card alt sizing; fix some width measurements"
+const version = "0.8.88"
+const latest = "multi DNA evo like multi special evo, and use . or \\ to escape start of line"
 
+// version 0.8.88   
 // version 0.8.87.x fix DUAL card alt sizing; fix some width measurements
 // version 0.8.86   major speedup
 // version 0.8.85   altFontDelta applies to linkeffects, security effects, optioncard effects (but no longer link requirements)
@@ -830,6 +831,7 @@ const test_case_1 = ` {
       }
     ],
     "burstEvolve": "[Burst Digivolve] [FooBarBazMon]: Cost 0 by returning 1 [Rufus Xavier Sarsaparilla] to hand",    
+    "dnaEvolve": "[DNA Digivolve] Purple/Black Lv.5 + Yellow/Green Lv.5 : Cost 0\\n[DNA Digivolve] [Foomon] + [Barmon]/[Bazmon]: Cost 0 ",
     "effect": "<Custom Keyword> (*This reminder text is in italics.*)\\nThis mon has no play cost and negative DP because why not.\\nTry 'dash' or 'dual' or 'egg' as the cost.\\nThis card has no traits and no border.",
     "playCost": "-",
     "rarity": "C",
@@ -2102,7 +2104,9 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
     const json = json_all[cardIndex];
     console.log(166.1, json);
     console.log(166.2, json.evolveCondition);
-    json.evolveCondition.pop();
+
+    const ref = json.evolveCondition || json.digivolveCondition;
+    ref.pop();
     console.log(166.3, json.evolveCondition);
     updateJson(JSON.stringify(json_all, null, 2));
   }
@@ -2110,7 +2114,8 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
   function pushEvoCond(json_t) {
     const json_all = JSON.parse(json_t);
     const json = json_all[cardIndex];
-    json.evolveCondition.push({ color: "", cost: "", level: "" });
+    const ref = json.evolveCondition || json.digivolveCondition;
+    ref.push({ color: "", cost: "", level: "" });
     updateJson(JSON.stringify(json_all, null, 2));
   }
 
@@ -2154,7 +2159,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         "dp", "cardLv", "form", "attribute", "type", "rarity",
         "block",
         "linkDP", "linkRequirement", "linkEffect",
-        "specialEvolve", "effect", "evolveEffect", "securityEffect",
+        "specialEvolve", "dnaEvolve", "effect", "evolveEffect", "securityEffect",
         "aceEffect",
         "rule", "digiXros", "assembly", "burstEvolve", "cardNumber",
         "author", "artist"]) {
@@ -2163,7 +2168,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
           json[field] = "";
         }
       }
-      if (!("evolveCondition" in json)) {
+      if (!("evolveCondition" in json) && !("digivolveCondition" in json)) {
         json.evolveCondition = [];
       }
       let imageOptions = json.imageOptions;
@@ -2201,8 +2206,12 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
       if (!("english" in json.name)) {
         json.name.english = "Mon";
       }
-      if (json.evolveCondition.length === 0) {
+
+      if (json.evolveCondition && json.evolveCondition.length === 0) {
         json.evolveCondition.push({ color: "", cost: "", level: "" });
+      }
+      if (json.digivolveCondition && json.digivolveCondition.length === 0) {
+        json.digivolveCondition.push({ color: "", cost: "", level: "" });
       }
       imageOptions = initObject(imageOptions, initImageOptions);
       json.imageOptions = imageOptions;
@@ -3808,18 +3817,27 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
 
       const fontSize_n = Number(altFontSize); // should already be a number.
       // DNA evo and special evo appear above the effect line
-      const dna_evo = json.dnaEvolve || json.dnaDigivolve; // colorReplace is inside drawBracketedText
+
+      const dna_temp1 = json.dnaEvolve || json.dnaDigivolve;
+      const dna_temps = !empty(dna_temp1) ? dna_temp1.split("\n").filter(x => !empty(x)) : [];
+      const dna_evos = dna_temps.map( x => colorReplace(x, true) );
+
       const spec_temp1 = json.specialEvolve || json.specialDigivolve;
       const spec_temps = !empty(spec_temp1) ? spec_temp1.split("\n").filter(x => !empty(x)) : [];
-      const burst_evo = json.burstEvolve || json.burstDigivolve;
       const spec_evos = spec_temps.map( x => colorReplace(x, true) );
+
+      const burst_evo = json.burstEvolve || json.burstDigivolve;
       const delta = fontSize_n + so;
       let special_baseline = y_line;
       console.log(1277, special_baseline, y_line, (fontSize_n + so))
-      if (!empty(dna_evo)) {
-        special_baseline -= (delta);
-        drawBracketedText(ctx, fontSize_n, dna_evo, 270, special_baseline, 3000 * 1, Number(fontSize_n) + Number(imageOptions.lineSpacing), "dna", radius);
-        special_baseline -= (delta * .5);
+      if (!empty(dna_evos)) {
+        for (const i in dna_evos.reverse()) {
+          const dna_evo = dna_evos[i];
+          special_baseline -= (delta * 0.7);
+          drawBracketedText(ctx, fontSize_n, dna_evo, 270, special_baseline, 3000 * 1, Number(fontSize_n) + Number(imageOptions.lineSpacing), "dna", radius);
+          special_baseline -= (delta * 1.1);
+        }
+        special_baseline += (delta * 0.4);
       }
       if (!empty(burst_evo)) {
         console.log(3592, burst_evo); 
@@ -4377,7 +4395,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
                             <label>{key}: </label>
                           </td>
                           <td>
-                            {key.match(/effect/i) || key.match(/burst/) || key.match(/special/) ? (
+                            {key.match(/effect/i) || key.match(/burst/) || key.match(/special/) || key.match(/dna/i) ? (
                               <textarea
                                 value={formData[key] ?? value}
                                 onChange={(e) => handleInputChange(key, e.target.value)} />) : (
@@ -4386,7 +4404,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
                                 onChange={(e) => handleInputChange(key, e.target.value)} />)
                             }
                           </td>
-                          {key === "evolveCondition.0.color" && (
+                          {key.match(/volveCondition.0.color/) && (
                             <td style={{ whiteSpace: "nowrap" }}>
                               <button onClick={() => pushEvoCond(json_t)}>+</button>
                               <button onClick={() => popEvoCond(json_t)}>-</button>

@@ -519,6 +519,11 @@ function replaceBracketsAtStart(line) {
       replacing = false;
     }
   }
+  // if user has a simple "." or "\" at the start to stop an opening [bracket] from 
+  // showing as blue, then eat it here. we don't need it any more
+  if (tokens[0] === "." || tokens[0] === "\\") {
+    tokens.shift();
+  }
 
   return tokens.join('');
 }
@@ -675,7 +680,7 @@ export function drawBracketedText(ctx, fontSize, text, x, y, _maxWidth, lineHeig
   }
 
 
-  // i should strongly consider this whole block in the trash
+  // i should strongly consider throwing this whole block in the trash
   if (block) {
     let width = 0
     for (const testLine of chunks) {
@@ -859,7 +864,6 @@ function wrapAndDrawText(ctx, fontSize, text, x, y, style, cardWidth, radius, pr
   //let phrases = text.split(/([[⟦].*?[\]⟧])/);
 
   const italics = (style === "bubble" || style === "dna" || style === "link") ? "italic" : "";
-
   phrases.forEach((phrase, index) => {
     let cleanPhrase = phrase.replace(/[⟦[\]⟧]/gi, "");
     console.log("{{{{Clean Phrase}}}} " + cleanPhrase)

@@ -909,6 +909,7 @@ function wrapAndDrawText(ctx, fontSize, text, x, y, style, cardWidth, radius, pr
       ctx.fillStyle = gold_text ? 'black' : 'white';
       ctx.textAlign = 'center';
 
+
       if (gold_text) {
         //        ctx.fillStyle = gold_gradient;
       }
@@ -929,8 +930,11 @@ function wrapAndDrawText(ctx, fontSize, text, x, y, style, cardWidth, radius, pr
           //   ctx.font = `bold ${(fontSize - 5)}px Roboto`;
           ctx.font = `100 ${(fontSize - 20)}px ${boxfont}`;
 
-          const wordWidth = ctx.measureText(cleanWord).width;
-          console.log(933.3, "wiodth of (" + cleanWord + ") is " + wordWidth);
+          const metrics = ctx.measureText(cleanWord);
+          // better way to calculate than using .width:
+          const visualWidth = metrics.actualBoundingBoxRight - metrics.actualBoundingBoxLeft;
+          const wordWidth = visualWidth - 6; // fudge for new width measurement
+  
           //console.log(314, wordWidth, cardWidth, lastX, cleanWord);
           let h = Number(fontSize);
           let width = wordWidth;
@@ -944,7 +948,7 @@ function wrapAndDrawText(ctx, fontSize, text, x, y, style, cardWidth, radius, pr
           let diamondOffset = -5; // how much to slide keyword in text around
           if (!preview) ctx.fillText(cleanWord, lastX - diamondOffset, y - 10, cardWidth - lastX);
           //console.log(621, "xxx specialword", cleanWord);
-          lastX += scale * wordWidth + 15;
+          lastX += scale * wordWidth + fontSize / 2;
           //  ctx.restore();
           ctx.font = ` ${fontSize}px ${font}`;
         } else {
@@ -1008,6 +1012,8 @@ function wrapAndDrawText(ctx, fontSize, text, x, y, style, cardWidth, radius, pr
               yoffs = 27;
               xoffs = 5;
             };
+            // invert colors here?
+
             if (!preview) {
               if (!skew) {
                 ctx.strokeText(word, lastX + xoffs, y + yoffs); //  cardWidth - lastX);
@@ -1021,6 +1027,8 @@ function wrapAndDrawText(ctx, fontSize, text, x, y, style, cardWidth, radius, pr
             if (word === "●") {
               ctx.fillStyle = circCol;
             };
+            // invert colors here?
+
             if (!preview) {
               if (!skew) {
                 ctx.fillText(word, lastX + xoffs, y + yoffs); //  cardWidth - lastX);

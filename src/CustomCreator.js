@@ -70,9 +70,10 @@ import { saveAs } from 'file-saver';
 // offset for inheritless aces
 const magic_ace = 238;
 
-const version = "0.8.87.1"
-const latest = "fix DUAL card alt sizing"
+const version = "0.8.87.2"
+const latest = "fix DUAL card alt sizing; fix some width measurements"
 
+// version 0.8.87.x fix DUAL card alt sizing; fix some width measurements
 // version 0.8.86   major speedup
 // version 0.8.85   altFontDelta applies to linkeffects, security effects, optioncard effects (but no longer link requirements)
 // version 0.8.84   ESS is back, ACE work both w/ and w/o inherits, fix tamer border glitch
@@ -705,9 +706,9 @@ const starter_text_3 = `   {
       [{ "color": "Purple", "cost": "3", "level": "4" },
        { "color": "All", "cost": "5", "level": "4" }],
     "type": "Shark",
-    "effect": "[Counter] Gain 5 memory.",
+    "effect": "[Counter] Gain 5 memory.\\n[Your Turn] The font size on this text is much bigger than the size in the option effect box.",
     "dualEffect": "[Arts Digivolve]",
-    "optionCardEffect": "＜Use Req. 《Play cost 5 Tamer》＞\\n[Main] Delete 1 of your Monsters.",
+    "optionCardEffect": "＜Use Req. 《Play cost 5 Tamer》＞ (Specified cards let you ignore color requirements.)\\n[Main] Delete 1 of your monsters. Then delete 1 of your opponent's monsters. Then suspend one of your Monsters. Then delete one of your opponent's monsters. Then lose 2 memory.",
     "securityEffect": "",
     "evolveEffect": "-",
     "digiXros": "-",
@@ -720,7 +721,7 @@ const starter_text_3 = `   {
     "imageOptions":{
       "background_url": "", "foreground_url": "", "x_pos": 0, "y_pos": 0, "x_scale": 95, "y_scale": 95,
       "ess_x_pos": 40, "ess_y_pos": 0, "ess_x_end": 80, "ess_y_end": 40,
-      "fontSize": 90.5, "lineSpacing": 10, "baselineOffset": 0, "specialOffset": 0, "bubbleRadius": 0, "altFontDelta": 0, 
+      "fontSize": 120.5, "lineSpacing": 10, "baselineOffset": 0, "specialOffset": 0, "bubbleRadius": 0, "altFontDelta": -41, 
             "foregroundOnTop": false,
             "cardFrame": true,
             "effectBox": false,
@@ -3944,7 +3945,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
           700 + delta_x * 2, 3740 + delta_y * 2,
           width, // used to be "2500" or "max_width"
           Number(altFontSize) + Number(imageOptions.lineSpacing),
-           style, radius);
+           style, radius, false, json.imageOptions);
         const dualEffect = json.dualEffect;
         if (!empty(dualEffect)) {
           let fontSize = 80;

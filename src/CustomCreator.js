@@ -70,10 +70,12 @@ import { saveAs } from 'file-saver';
 // offset for inheritless aces
 const magic_ace = 238;
 
-const version = "0.8.88"
-const latest = "multi DNA evo like multi special evo, and use . or \\ to escape start of line"
+const version = "0.8.90"
+const latest = "move secEffectSize off on its own"
 
-// version 0.8.88   
+// version 0.8.90   move secEffectSize off onits own
+// version 0.8.89   [arts evolve] constant location
+// version 0.8.88   multi DNA evo like multi special evo, and use . or \ to escape start of line
 // version 0.8.87.x fix DUAL card alt sizing; fix some width measurements
 // version 0.8.86   major speedup
 // version 0.8.85   altFontDelta applies to linkeffects, security effects, optioncard effects (but no longer link requirements)
@@ -266,7 +268,8 @@ const settingsText = {
   "baselineOffset": "move effect baseline up by",
   "specialOffset": "move special evos up by",
   "bubbleRadius": "word bubble radius",
-  "altFontDelta": "+/- for custom size for alt evo and xros text"
+  "altFontDelta": "+/- for custom size for alt evo and xros text",
+  "inheritedEffectSize": "optional size for inherited/link/security effects"
 }
 const settingText = (s) => {
   return settingsText[s] || s;
@@ -650,7 +653,9 @@ const starter_text_2 = `  {
     "imageOptions":{
       "background_url": "", "foreground_url": "-9", "x_pos": 0, "y_pos": 0, "x_scale": 95, "y_scale": 95,
       "ess_x_pos": 40, "ess_y_pos": 40, "ess_x_end": 50, "ess_y_end": 50,
-      "fontSize": 90.5, "lineSpacing": 10, "baselineOffset": 0, "specialOffset": 0, "bubbleRadius": 0, "altFontDelta": 0, 
+      "fontSize": 90.5, "lineSpacing": 10, "baselineOffset": 0,
+      "specialOffset": 0, "bubbleRadius": 0, "altFontDelta": 0, 
+      "secEffectSize": 120,
             "foregroundOnTop": false,
             "cardFrame": true,
             "effectBox": false,
@@ -1945,6 +1950,7 @@ function CustomCreator() {
       specialOffset: 0,
       bubbleRadius: 0,
       altFontDelta: 0,
+      secEffectSize: 0,
       foregroundOnTop: false,
       cardFrame: true,
       effectBox: false,
@@ -2191,7 +2197,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         }
       }
       // zeros
-      for (let field of ["bubbleRadius", "altFontDelta", "addFoil"]) {
+      for (let field of ["bubbleRadius", "altFontDelta", "secEffectSize", "addFoil"]) {
         if (!(field in json.imageOptions)) {
           console.log("Missing field added" + field);
           json.imageOptions[field] = 0;
@@ -3382,6 +3388,7 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
       const xros = colorReplace(xros_text, true);
       const baseFontSize = Number(json.imageOptions.fontSize) || 90.5
       const altFontSize = baseFontSize + (Number(json.imageOptions.altFontDelta) || 0);
+      const secFontSize = Number(json.imageOptions.secEffectSize) || altFontSize;
       let rule_offset = 0;
       let xros_offset = 0;
       let radius = Number(json.imageOptions.bubbleRadius) || 0;
@@ -3927,10 +3934,10 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         let [fillColor,  edgeColor, stroke] = textColor(colors, ctx);
         let style = `custom[${fillColor},${edgeColor},${stroke}] link`;
         // if shrunked font, move it up
-        delta_y += (altFontSize) / 2 - 60; 
-        drawBracketedText(ctx, altFontSize, effect,
+        delta_y += (secFontSize) / 2 - 60; 
+        drawBracketedText(ctx, secFontSize, effect,
           700 - 30 + delta_x * 2, 3740 + delta_y * 2 + 150 + 60,
-          2200, Number(altFontSize) + Number(imageOptions.lineSpacing), "effect " + style, radius,
+          2200, Number(secFontSize) + Number(imageOptions.lineSpacing), "effect " + style, radius,
           false, json.imageOptions);
       } else {
         let sec_effect = (evo_effect && evo_effect !== "-") ? evo_effect : json.securityEffect;
@@ -3957,16 +3964,16 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
         const relevantColors = (type.startsWith("DUAL")) ? optionColors : colors;
         let [fillColor, edgeColor, stroke] = textColor(relevantColors);
         style = `custom[${fillColor},${edgeColor},${stroke}]`;
-        delta_y += (altFontSize) / 2 - 50; 
+
+        delta_y += (secFontSize) / 2 - 50; 
         const width = type.startsWith("DUAL") ? 2700 : 2100;
-        drawBracketedText(ctx, altFontSize, sec_effect,
+        drawBracketedText(ctx, secFontSize, sec_effect,
           700 + delta_x * 2, 3740 + delta_y * 2,
           width, // used to be "2500" or "max_width"
-          Number(altFontSize) + Number(imageOptions.lineSpacing),
+          Number(secFontSize) + Number(imageOptions.lineSpacing),
            style, radius, false, json.imageOptions);
         const dualEffect = json.dualEffect;
         if (!empty(dualEffect)) {
-          let fontSize = 80;
           let artsMatch = dualEffect.match(/\[(.*)\]\s*\((.*)\)/s);
           let artsText = artsMatch && artsMatch[2];
           if (!artsText || artsText.length < 3) {
@@ -3979,9 +3986,10 @@ function drawTextWithSpacing(ctx, text, x, y, spacing, fillSize) {
           keyword = "[" + keyword + "]";
           delta_x += 50; delta_y += 20;
           const x = 700 + delta_x * 2.5;
-          const y = 4100 + delta_y * 1.5;
+//          const y = 4100 + delta_y * 1.5;
+          let fontSize = 80;
           drawBracketedText(ctx, fontSize, keyword,
-            x, y,
+            x, 4020,
             max_width,
             // should never have let this be tunable; one line arts digivolve is enough
             Number(fontSize) + 15 + Number(imageOptions.lineSpacing),
